@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.1.2.12",
+        "changelog": "- The Stream Monitor channel starts much faster. It used to send its picture only in real time from the moment you\n  tuned in, so each of Jellyfin's start-up steps (checking the stream, building the first chunk) had to wait for\n  seconds of video to arrive, about 15 seconds in all. It now sends the first 8 seconds straight away, then carries on\n  in real time.\n- A keyframe every second (was every 2) and x264's zero-latency mode, so Jellyfin can start and cut its chunks sooner.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.1.2/stream-monitor_1.1.2.12.zip",
+        "checksum": "c99d253a4e966b6092e38338c9047948",
+        "timestamp": "2026-12-19T20:02:31Z"
+      },
+      {
+        "version": "1.1.2.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- The Stream Monitor channel starts much faster. It used to send its picture only in real time from the moment you\n  tuned in, so each of Jellyfin's start-up steps (checking the stream, building the first chunk) had to wait for\n  seconds of video to arrive, about 15 seconds in all. It now sends the first 8 seconds straight away, then carries on\n  in real time.\n- A keyframe every second (was every 2) and x264's zero-latency mode, so Jellyfin can start and cut its chunks sooner.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.1.2/stream-monitor_1.1.2.11.zip",
+        "checksum": "cadfcdb50f98a383fb5d94cf4dc353c1",
+        "timestamp": "2026-12-19T20:02:31Z"
+      },
+      {
         "version": "1.1.1.12",
         "changelog": "- New Stream Monitor logo: in the plugin catalogue, at the top of the dashboard page, as the channel logo in the\n  Live TV guide, and in the header of the Stream Monitor channel.",
         "targetAbi": "12.0.0.0",
