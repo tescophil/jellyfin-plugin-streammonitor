@@ -257,30 +257,30 @@ public static class DashboardRenderer
         c.Text(counts.Bandwidth > 0 ? "Bandwidth " + Rate(counts.Bandwidth) : "No traffic", X(right + 18), X(fy + 10), X(13), Dim, align: 2);
     }
 
-    /// <summary>The plugin's logo: three coloured stream rows and a pulse line on a rounded square.</summary>
-    private static void Mark(Canvas c, double x, double y, double size)
+    private const int MarkSize = 160;
+
+    private static readonly Lazy<byte[]?> MarkPixels = new(() =>
     {
-        c.FillRoundRect(x, y, size, size, size * 0.2, Rgb.Hex(0x1f3f8a));
-        var cols = new[] { Green, Accent, Red };
-        var widths = new[] { 0.46, 0.36, 0.11 };
-        for (var i = 0; i < 3; i++)
+        var asm = typeof(DashboardRenderer).Assembly;
+        var name = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith(".Tv.mark.rgb", StringComparison.Ordinal));
+        if (name == null)
         {
-            var ry = y + (size * (0.30 + (i * 0.20)));
-            c.FillCircle(x + (size * 0.22), ry, size * 0.06, cols[i]);
-            c.FillRoundRect(x + (size * 0.34), ry - (size * 0.04), size * widths[i], size * 0.08, size * 0.04, White);
+            return null;
         }
 
-        // Pulse line as short thick segments.
-        var pts = new[] { (0.50, 0.72), (0.60, 0.72), (0.66, 0.58), (0.73, 0.86), (0.79, 0.66), (0.86, 0.66) };
-        for (var i = 0; i < pts.Length - 1; i++)
+        using var st = asm.GetManifestResourceStream(name)!;
+        using var ms = new MemoryStream();
+        st.CopyTo(ms);
+        var bytes = ms.ToArray();
+        return bytes.Length == MarkSize * MarkSize * 3 ? bytes : null;
+    });
+
+    /// <summary>The plugin's logo, from the embedded picture.</summary>
+    private static void Mark(Canvas c, double x, double y, double size)
+    {
+        if (MarkPixels.Value is { } px)
         {
-            var (ax, ay) = pts[i];
-            var (bx2, by2) = pts[i + 1];
-            for (var k = 0; k <= 8; k++)
-            {
-                var t = k / 8.0;
-                c.FillCircle(x + (size * (ax + ((bx2 - ax) * t))), y + (size * (ay + ((by2 - ay) * t))), size * 0.02, White);
-            }
+            c.Image(px, MarkSize, MarkSize, x, y, size, size, size * 0.18);
         }
     }
 
