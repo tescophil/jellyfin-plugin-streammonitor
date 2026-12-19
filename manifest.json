@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.1.1.12",
+        "changelog": "- New Stream Monitor logo: in the plugin catalogue, at the top of the dashboard page, as the channel logo in the\n  Live TV guide, and in the header of the Stream Monitor channel.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.1.1/stream-monitor_1.1.1.12.zip",
+        "checksum": "0fb66a01d052818800ffdd24324a8ff7",
+        "timestamp": "2026-12-19T19:28:39Z"
+      },
+      {
+        "version": "1.1.1.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- New Stream Monitor logo: in the plugin catalogue, at the top of the dashboard page, as the channel logo in the\n  Live TV guide, and in the header of the Stream Monitor channel.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.1.1/stream-monitor_1.1.1.11.zip",
+        "checksum": "b6221507bf5ffb15dfa4b2b3daefeea6",
+        "timestamp": "2026-12-19T19:28:39Z"
+      },
+      {
         "version": "1.1.0.12",
         "changelog": "- **Stream Monitor channel in Live TV**, for TV apps that have no admin dashboard. The plugin adds its own tuner and\n  guide to Live TV (channel 999 by default) and shows the monitor on the TV: counters, the Streaming now list (pages\n  turn every 8 seconds when there are more than five streams), the last four finished streams, CPU, bandwidth and the\n  time. It is drawn once a second and encoded by Jellyfin's ffmpeg as H.264 at 5 frames per second with a silent sound\n  track, and only runs while someone watches it.\n- Settings tab: turn the channel on or off, its number, 720p or 1080p, an optional server address for Live TV, and a\n  preview of the channel.\n- **Stuck streams**: a line whose app has stopped reporting (crashed, lost its connection) is marked \"Not responding\".\n  **Stop** now works on these: if the app doesn't stop within a few seconds, the stream is ended on the server, which\n  also closes any Live TV tuner stream it held. Stop also works for apps that don't take remote commands.",
         "targetAbi": "12.0.0.0",
