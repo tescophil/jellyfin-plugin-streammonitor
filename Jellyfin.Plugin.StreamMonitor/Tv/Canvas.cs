@@ -166,6 +166,46 @@ public sealed class Canvas
         Pixels[o + 2] = (byte)(Pixels[o + 2] + ((c.B - Pixels[o + 2]) * a));
     }
 
+    /// <summary>Draws an rgb24 image scaled (bilinear) into the box, with rounded corners.</summary>
+    public void Image(byte[] rgb, int iw, int ih, double x, double y, double w, double h, double radius = 0)
+    {
+        int x0 = Math.Max(0, (int)Math.Floor(x)), y0 = Math.Max(0, (int)Math.Floor(y));
+        int x1 = Math.Min(Width, (int)Math.Ceiling(x + w)), y1 = Math.Min(Height, (int)Math.Ceiling(y + h));
+        for (var yy = y0; yy < y1; yy++)
+        {
+            for (var xx = x0; xx < x1; xx++)
+            {
+                double px = xx + 0.5, py = yy + 0.5;
+                var cov = 1.0;
+                if (radius > 0)
+                {
+                    var qx = Math.Max(Math.Abs(px - (x + (w / 2))) - ((w / 2) - radius), 0);
+                    var qy = Math.Max(Math.Abs(py - (y + (h / 2))) - ((h / 2) - radius), 0);
+                    cov = Math.Clamp(0.5 - (Math.Sqrt((qx * qx) + (qy * qy)) - radius), 0, 1);
+                }
+
+                if (cov <= 0)
+                {
+                    continue;
+                }
+
+                var sx = Math.Clamp(((px - x) / w * iw) - 0.5, 0, iw - 1);
+                var sy = Math.Clamp(((py - y) / h * ih) - 0.5, 0, ih - 1);
+                int ax = (int)sx, ay = (int)sy, bx = Math.Min(ax + 1, iw - 1), by = Math.Min(ay + 1, ih - 1);
+                double fx = sx - ax, fy = sy - ay;
+                var o = ((yy * Width) + xx) * 3;
+                for (var ch = 0; ch < 3; ch++)
+                {
+                    var v = (rgb[(((ay * iw) + ax) * 3) + ch] * (1 - fx) * (1 - fy))
+                            + (rgb[(((ay * iw) + bx) * 3) + ch] * fx * (1 - fy))
+                            + (rgb[(((by * iw) + ax) * 3) + ch] * (1 - fx) * fy)
+                            + (rgb[(((by * iw) + bx) * 3) + ch] * fx * fy);
+                    Pixels[o + ch] = (byte)(Pixels[o + ch] + ((v - Pixels[o + ch]) * cov));
+                }
+            }
+        }
+    }
+
     // ---------- text ----------
 
     /// <summary>Width of the text in pixels.</summary>
