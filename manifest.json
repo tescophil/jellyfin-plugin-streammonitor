@@ -7,6 +7,23 @@
     "owner": "tescophil",
     "category": "General",
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
-    "versions": []
+    "versions": [
+      {
+        "version": "1.0.0.12",
+        "changelog": "First release of Stream Monitor: a **Stream Monitor** page in the Jellyfin dashboard menu.\n\n- **Streaming now**: one line per stream, in the same layout as the Plex TV, Pluto TV and BBC Live TV plugins, for\n  Live TV (with the programme on now), TV recordings (being made, or being watched) and local media (films, episodes,\n  music, audiobooks, videos). Shows user, device, app and address, progress, how long it has been playing, and direct\n  play / direct stream / transcoding with codecs, resolution, bitrate, hardware acceleration and the reason for\n  transcoding.\n- Buttons on each line: pause / resume, stop, and send a message to the screen; stop recording for recordings in\n  progress.\n- Counters (Streaming, Live TV, TV recordings, Local media, Transcoding) that filter the table, total bandwidth, and\n  a CPU bar for Jellyfin, ffmpeg and the rest of the system.\n- **History** under it: every stream when it ends, searchable and filterable by type and user, with delete and clear.\n  Server recordings are included too (can be turned off).\n- Both tables paginated, 10 rows per page by default.\n- Settings tab: history retention (90 days, 5000 entries), shortest play kept (10 s), refresh interval (5 s).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.0.0/stream-monitor_1.0.0.12.zip",
+        "checksum": "dae65ac252aab6ddf34a2e25dcdcaad0",
+        "timestamp": "2026-12-19T19:04:30Z"
+      },
+      {
+        "version": "1.0.0.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\nFirst release of Stream Monitor: a **Stream Monitor** page in the Jellyfin dashboard menu.\n\n- **Streaming now**: one line per stream, in the same layout as the Plex TV, Pluto TV and BBC Live TV plugins, for\n  Live TV (with the programme on now), TV recordings (being made, or being watched) and local media (films, episodes,\n  music, audiobooks, videos). Shows user, device, app and address, progress, how long it has been playing, and direct\n  play / direct stream / transcoding with codecs, resolution, bitrate, hardware acceleration and the reason for\n  transcoding.\n- Buttons on each line: pause / resume, stop, and send a message to the screen; stop recording for recordings in\n  progress.\n- Counters (Streaming, Live TV, TV recordings, Local media, Transcoding) that filter the table, total bandwidth, and\n  a CPU bar for Jellyfin, ffmpeg and the rest of the system.\n- **History** under it: every stream when it ends, searchable and filterable by type and user, with delete and clear.\n  Server recordings are included too (can be turned off).\n- Both tables paginated, 10 rows per page by default.\n- Settings tab: history retention (90 days, 5000 entries), shortest play kept (10 s), refresh interval (5 s).",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.0.0/stream-monitor_1.0.0.11.zip",
+        "checksum": "1093d31ce1443ae8ef4835c3ac6a52c0",
+        "timestamp": "2026-12-19T19:04:30Z"
+      }
+    ]
   }
 ]
