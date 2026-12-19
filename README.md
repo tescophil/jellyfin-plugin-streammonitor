@@ -2,6 +2,8 @@
 
 <p align="center"><img src="assets/logo.png" alt="Stream Monitor logo" width="480"></p>
 
+[![Listed on JellyWatch Hub](https://jellywatch.app/hub/stream-monitor/badge.svg)](https://jellywatch.app/hub/stream-monitor)
+
 A Jellyfin plugin that adds a **Stream Monitor** page to the admin dashboard menu: everything streaming from your
 server on one page, **one line per stream**, plus a **playback history** underneath. It replaces squinting at the
 built-in Devices cards.
