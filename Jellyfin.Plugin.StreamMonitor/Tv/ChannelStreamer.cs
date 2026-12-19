@@ -1,0 +1,176 @@
+using System.Diagnostics;
+using Jellyfin.Plugin.StreamMonitor.Services;
+using MediaBrowser.Controller;
+using MediaBrowser.Controller.MediaEncoding;
+using Microsoft.Extensions.Logging;
+
+namespace Jellyfin.Plugin.StreamMonitor.Tv;
+
+/// <summary>
+/// Makes the Stream Monitor channel's video: draws the monitor once a second and has Jellyfin's ffmpeg turn the
+/// pictures into an H.264 MPEG-TS stream with a silent audio track (some TV apps won't play video with no sound).
+/// It only runs while someone is watching the channel.
+/// </summary>
+public class ChannelStreamer
+{
+    /// <summary>Pictures drawn per second; ffmpeg repeats each one to make a normal frame rate.</summary>
+    private const int DrawRate = 1;
+
+    /// <summary>Frame rate sent to the TV.</summary>
+    private const int OutputRate = 5;
+
+    private readonly IMediaEncoder _encoder;
+    private readonly NowService _now;
+    private readonly HistoryStore _history;
+    private readonly IServerApplicationHost _host;
+    private readonly ILogger<ChannelStreamer> _logger;
+
+    public ChannelStreamer(IMediaEncoder encoder, NowService now, HistoryStore history, IServerApplicationHost host, ILogger<ChannelStreamer> logger)
+    {
+        _encoder = encoder;
+        _now = now;
+        _history = history;
+        _host = host;
+        _logger = logger;
+    }
+
+    public bool Available => !string.IsNullOrWhiteSpace(_encoder.EncoderPath);
+
+    public static (int W, int H) Size() => Plugin.Instance!.Configuration.ChannelHeight >= 1080 ? (1920, 1080) : (1280, 720);
+
+    /// <summary>Draws one picture of the monitor as it is now.</summary>
+    public Canvas Draw(int w, int h)
+    {
+        var canvas = new Canvas(w, h);
+        var snap = _now.Snapshot();
+        var recent = _history.Query(null, null, null, 0, 4).Items;
+        string name;
+        try
+        {
+            name = _host.FriendlyName;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            name = string.Empty;
+        }
+
+        DashboardRenderer.Draw(canvas, snap, recent, DateTime.Now, name);
+        return canvas;
+    }
+
+    /// <summary>Streams the channel into output until the viewer goes away (ct) or something fails.</summary>
+    public async Task RunAsync(Stream output, CancellationToken ct)
+    {
+        var (w, h) = Size();
+        var psi = new ProcessStartInfo
+        {
+            FileName = _encoder.EncoderPath,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        foreach (var a in new[]
+        {
+            "-hide_banner", "-nostats", "-loglevel", "error",
+            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", $"{w}x{h}", "-framerate", DrawRate.ToString(System.Globalization.CultureInfo.InvariantCulture), "-i", "pipe:0",
+            "-re", "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
+            "-map", "0:v", "-map", "1:a",
+            "-vf", $"fps={OutputRate},format=yuv420p",
+            "-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage", "-crf", "23",
+            "-g", (OutputRate * 2).ToString(System.Globalization.CultureInfo.InvariantCulture), "-keyint_min", (OutputRate * 2).ToString(System.Globalization.CultureInfo.InvariantCulture), "-sc_threshold", "0",
+            "-c:a", "aac", "-b:a", "64k",
+            "-shortest",
+            "-f", "mpegts", "-mpegts_flags", "+resend_headers", "-flush_packets", "1", "pipe:1"
+        })
+        {
+            psi.ArgumentList.Add(a);
+        }
+
+        using var proc = new Process { StartInfo = psi };
+        proc.Start();
+        _logger.LogInformation("Stream Monitor channel started ({W}x{H}, ffmpeg pid {Pid})", w, h, proc.Id);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+
+        var stderr = Task.Run(async () =>
+        {
+            string? line;
+            var n = 0;
+            while ((line = await proc.StandardError.ReadLineAsync(CancellationToken.None).ConfigureAwait(false)) != null)
+            {
+                if (line.Length > 0 && ++n <= 20)
+                {
+                    _logger.LogWarning("Stream Monitor channel ffmpeg: {Line}", line);
+                }
+            }
+        });
+
+        var feed = Task.Run(async () =>
+        {
+            var stdin = proc.StandardInput.BaseStream;
+            try
+            {
+                using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1.0 / DrawRate));
+                do
+                {
+                    byte[] frame;
+                    try
+                    {
+                        frame = Draw(w, h).Pixels;
+                    }
+                    catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+                    {
+                        _logger.LogWarning(ex, "Stream Monitor channel: drawing a picture failed");
+                        frame = new byte[w * h * 3];
+                    }
+
+                    await stdin.WriteAsync(frame, cts.Token).ConfigureAwait(false);
+                    await stdin.FlushAsync(cts.Token).ConfigureAwait(false);
+                }
+                while (await timer.WaitForNextTickAsync(cts.Token).ConfigureAwait(false));
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or IOException or ObjectDisposedException)
+            {
+                // The viewer went away or ffmpeg stopped.
+            }
+            finally
+            {
+                try
+                {
+                    stdin.Close();
+                }
+                catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+                {
+                }
+            }
+        });
+
+        try
+        {
+            await proc.StandardOutput.BaseStream.CopyToAsync(output, 64 * 1024, cts.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or IOException or ObjectDisposedException)
+        {
+            // The viewer went away.
+        }
+        finally
+        {
+            await cts.CancelAsync().ConfigureAwait(false);
+            await feed.ConfigureAwait(false);
+            try
+            {
+                if (!proc.WaitForExit(3000))
+                {
+                    proc.Kill(true);
+                }
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+            }
+
+            await stderr.ConfigureAwait(false);
+            _logger.LogInformation("Stream Monitor channel stopped");
+        }
+    }
+}

@@ -82,6 +82,12 @@ public class StreamRecord
     /// <summary>Seconds spent paused (history only).</summary>
     public long PausedSeconds { get; set; }
 
+    /// <summary>Seconds since the app last told Jellyfin how playback is going (null for recordings).</summary>
+    public int? LastSeenSeconds { get; set; }
+
+    /// <summary>The app has stopped reporting (crashed or lost its connection) but Jellyfin still lists it as playing.</summary>
+    public bool Stale { get; set; }
+
     /// <summary>The client takes remote commands (pause, stop, message).</summary>
     public bool CanControl { get; set; }
 

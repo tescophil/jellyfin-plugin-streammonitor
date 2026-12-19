@@ -1,4 +1,5 @@
 using Jellyfin.Plugin.StreamMonitor.Services;
+using Jellyfin.Plugin.StreamMonitor.Tv;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,5 +14,9 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<StreamDescriber>();
         serviceCollection.AddSingleton<PlaybackTracker>();
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<PlaybackTracker>());
+        serviceCollection.AddSingleton<NowService>();
+        serviceCollection.AddSingleton<ChannelStreamer>();
+        serviceCollection.AddSingleton<ChannelRegistrar>();
+        serviceCollection.AddHostedService(sp => sp.GetRequiredService<ChannelRegistrar>());
     }
 }
