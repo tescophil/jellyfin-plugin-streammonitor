@@ -235,6 +235,33 @@
                             <input id="RefreshSeconds" is="emby-input" type="number" min="2" max="60" />
                         </div>
                     </fieldset>
+                    <fieldset class="verticalSection">
+                        <legend>Live TV channel</legend>
+                        <p class="fieldDescription" style="margin-top:0">Shows this monitor as a channel in Jellyfin's Live TV, so TV apps
+                            (which have no admin dashboard) can watch it. It is drawn once a second and only runs while someone watches it.</p>
+                        <div class="checkboxContainer">
+                            <label class="emby-checkbox-label"><input id="ChannelEnabled" type="checkbox" is="emby-checkbox" /><span>Add a Stream Monitor channel to Live TV</span></label>
+                        </div>
+                        <div id="channelState" class="sm-sub" style="margin:-.4em 0 1em"></div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="ChannelNumber">Channel number</label>
+                            <input id="ChannelNumber" is="emby-input" type="text" />
+                        </div>
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="ChannelHeight">Picture size</label>
+                            <select id="ChannelHeight" is="emby-select">
+                                <option value="720">720p (lighter on the server)</option>
+                                <option value="1080">1080p</option>
+                            </select>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="ServerBaseUrl">Server address for Live TV (optional)</label>
+                            <input id="ServerBaseUrl" is="emby-input" type="text" placeholder="http://192.168.1.10:8096" />
+                            <div class="fieldDescription">Leave blank to use the server's own local address. Only needed if Jellyfin can't reach itself on that address.</div>
+                        </div>
+                        <div class="sm-sub" style="margin:.4em 0">Preview <button id="btnPreview" type="button" class="sm-act" title="Refresh the preview"><span class="material-icons" aria-hidden="true">refresh</span></button></div>
+                        <img id="channelPreview" alt="" style="width:100%;max-width:960px;border-radius:8px;border:1px solid var(--sm-line);display:block" />
+                    </fieldset>
                     <div class="sm-save"><button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button></div>
                 </form>
             </div>
@@ -357,6 +384,7 @@
                 [].forEach.call(page.querySelectorAll('.sm-tab'), function (t) { t.classList.toggle('active', t.getAttribute('data-tab') === name); });
                 [].forEach.call(page.querySelectorAll('.sm-panel'), function (p) { p.classList.toggle('active', p.getAttribute('data-panel') === name); });
                 try { sessionStorage.setItem('smTab', name); } catch (e) { }
+                if (name === 'settings') { loadPreview(); }
             }
             [].forEach.call(page.querySelectorAll('.sm-tab'), function (t) {
                 t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); });
@@ -385,10 +413,13 @@
                 } else {
                     var no = !r.CanControl ? 'This app does not take remote commands' : null;
                     box.appendChild(action(r.Paused ? 'play_arrow' : 'pause', no || (r.Paused ? 'Resume' : 'Pause'), '', function () { command(r, 'PlayPause'); }, !r.CanControl));
-                    box.appendChild(action('stop', no || 'Stop playback', 'danger', function () {
+                    box.appendChild(action('stop', 'Stop playback (if the app does not respond, the stream is ended on the server)', 'danger', function () {
                         if (!confirm('Stop ' + r.User + "'s playback of \"" + r.Title + '"?')) { return; }
-                        command(r, 'Stop');
-                    }, !r.CanControl));
+                        api('StreamMonitor/Command', 'POST', { SessionId: r.SessionId, Command: 'Stop' }).then(function (res) {
+                            if (res && res.Forced) { toast('The app did not respond, so the stream was ended on the server.'); }
+                            setTimeout(pollNow, 700);
+                        }, function () { toast('Could not stop the stream.'); });
+                    }));
                     box.appendChild(action('chat', no || 'Send a message to this screen', '', function () {
                         var text = prompt('Message to show on ' + (r.Device || 'this device') + ':');
                         if (text && text.trim()) { command(r, 'Message', text).then(function () { toast('Message sent.'); }); }
@@ -428,6 +459,7 @@
                     // Status icons, as in the TV plugins: green = playing, amber = paused, red dot = recording.
                     var st = document.createElement('div'); st.className = 'sm-icons';
                     if (s.Kind === 'Recording') { st.appendChild(icon('fiber_manual_record', 'sm-ic-rec', 'Recording')); }
+                    else if (s.Stale) { st.appendChild(icon('sync_problem', 'sm-ic-pause', 'The app has stopped responding')); }
                     else if (s.Paused) { st.appendChild(icon('pause_circle', 'sm-ic-pause', 'Paused')); }
                     else { st.appendChild(icon('visibility', 'sm-ic-play', 'Being watched')); }
                     cell(tr, st, null, 'st');
@@ -441,7 +473,12 @@
                         var ends = s.Ends ? new Date(s.Ends) : null;
                         cell(tr, 'Recording', ends ? 'until ' + hm(ends) + (s.Channel ? ' · ' + s.Channel : '') : s.Channel);
                     } else {
-                        cell(tr, s.Paused ? 'Paused' : (s.Kind === 'LiveTv' ? 'Watching' : 'Playing'), null);
+                        if (s.Stale) {
+                            var nr = document.createElement('div'); nr.textContent = 'Not responding'; nr.style.color = '#f3c55c';
+                            cell(tr, nr, 'no contact for ' + span(s.LastSeenSeconds || 0) + ' - press Stop to clear it');
+                        } else {
+                            cell(tr, s.Paused ? 'Paused' : (s.Kind === 'LiveTv' ? 'Watching' : 'Playing'), null);
+                        }
                     }
                     cell(tr, span(elapsed), 'since ' + hm(new Date(started)), 'sm-nowrap');
 
@@ -494,6 +531,7 @@
                 return api('StreamMonitor/Now').then(function (r) {
                     clockOffset = new Date(r.Now).getTime() - Date.now();
                     lastNow = r;
+                    renderChannelState(r.Channel);
                     if (r.RefreshSeconds && r.RefreshSeconds !== refreshSeconds) { refreshSeconds = r.RefreshSeconds; restartNow(); }
                     // A stream that ended goes into the history: reload it.
                     var ids = (r.Streams || []).map(function (s) { return s.Id; }).sort().join(',');
@@ -623,7 +661,28 @@
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     numFields.forEach(function (f) { el(f).value = c[f]; });
                     el('RecordRecordings').checked = !!c.RecordRecordings;
+                    el('ChannelEnabled').checked = !!c.ChannelEnabled;
+                    el('ChannelNumber').value = c.ChannelNumber || '';
+                    el('ChannelHeight').value = String(c.ChannelHeight >= 1080 ? 1080 : 720);
+                    el('ServerBaseUrl').value = c.ServerBaseUrl || '';
                 });
+            }
+            var previewUrl = null;
+            function loadPreview() {
+                ApiClient.fetch({ url: ApiClient.getUrl('StreamMonitor/tv/preview.png'), type: 'GET' }).then(function (res) {
+                    return res.blob();
+                }).then(function (b) {
+                    if (previewUrl) { URL.revokeObjectURL(previewUrl); }
+                    previewUrl = URL.createObjectURL(b);
+                    el('channelPreview').src = previewUrl;
+                }, function () { });
+            }
+            el('btnPreview').addEventListener('click', loadPreview);
+            function renderChannelState(ch) {
+                if (!ch) { return; }
+                el('channelState').textContent = !ch.Enabled ? 'The channel is turned off.'
+                    : ch.Registered ? 'The channel is in Live TV. Find it in the guide as "Stream Monitor".'
+                    : 'Adding the channel to Live TV...';
             }
             el('SmConfigForm').addEventListener('submit', function (e) {
                 e.preventDefault();
@@ -631,6 +690,10 @@
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     numFields.forEach(function (f) { var n = parseInt(el(f).value, 10); if (!isNaN(n)) { c[f] = n; } });
                     c.RecordRecordings = el('RecordRecordings').checked;
+                    c.ChannelEnabled = el('ChannelEnabled').checked;
+                    c.ChannelNumber = el('ChannelNumber').value.trim();
+                    c.ChannelHeight = parseInt(el('ChannelHeight').value, 10) || 720;
+                    c.ServerBaseUrl = el('ServerBaseUrl').value.trim();
                     ApiClient.updatePluginConfiguration(pluginId, c).then(function (result) {
                         Dashboard.processPluginConfigurationUpdateResult(result);
                         restartNow();

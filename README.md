@@ -31,6 +31,24 @@ too (this can be turned off).
 
 Both tables are paginated, 10 rows per page by default (5, 10, 25 or 50; the page remembers your choice).
 
+## Stream Monitor channel in Live TV
+
+TV apps (Android TV, webOS, Fire TV, Roku...) have no admin dashboard, so the plugin also adds a **Stream Monitor**
+channel to Live TV (number 999 by default). Tune to it from any app to see the same information on the TV: the
+counters, the Streaming now list (pages turn every 8 seconds when there are more than five streams), the last few
+finished streams, CPU and bandwidth, and the time.
+
+The picture is drawn by the plugin once a second and turned into a normal H.264 stream (5 frames per second, with a
+silent sound track) by Jellyfin's own ffmpeg. It only runs while someone is watching the channel, and uses very
+little CPU even on a Raspberry Pi. The plugin adds the tuner and its guide to Live TV by itself; turn the channel off,
+change its number or picture size (720p or 1080p) on the Settings tab, where there is also a preview.
+
+## Stuck streams
+
+When an app crashes or loses its connection, Jellyfin can keep listing what it was playing for a while. The page
+marks those lines **Not responding** after five minutes without contact; pressing **Stop** on one asks the app to stop and, if it doesn't, ends the
+stream on the server (closing any Live TV tuner stream it held).
+
 ## Settings
 
 On the page's Settings tab: how many days of history to keep (90), the most entries kept (5000), plays shorter
@@ -54,4 +72,5 @@ Builds are published for Jellyfin 12.x and 10.11.x; Jellyfin picks the right one
 
 ## Licence
 
-MIT
+MIT. The channel's text uses the Liberation Sans fonts (SIL Open Font License 1.1), converted to outlines with
+`scripts/make_font.py`; see NOTICE.

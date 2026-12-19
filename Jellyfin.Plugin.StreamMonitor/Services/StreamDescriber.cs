@@ -54,12 +54,23 @@ public class StreamDescriber
         return r;
     }
 
+    /// <summary>No progress report and no other activity for this long means the app has probably gone.</summary>
+    public const int StaleSeconds = 300;
+
     public static string Key(string sessionId, Guid itemId) => sessionId + "|" + itemId.ToString("N");
 
     /// <summary>Refreshes what changes during playback: method, codecs, position, paused.</summary>
     public void Update(StreamRecord r, SessionInfo session)
     {
         var ps = session.PlayState;
+        // Paused apps stop sending progress but keep their connection (and so their activity time) alive.
+        var seen = session.LastPlaybackCheckIn > session.LastActivityDate ? session.LastPlaybackCheckIn : session.LastActivityDate;
+        if (seen > DateTime.MinValue.AddYears(1))
+        {
+            r.LastSeenSeconds = (int)Math.Max(0, (DateTime.UtcNow - seen).TotalSeconds);
+            r.Stale = r.LastSeenSeconds > StaleSeconds;
+        }
+
         r.Method = ps?.PlayMethod?.ToString() ?? r.Method;
         r.Paused = ps?.IsPaused ?? false;
         if (ps?.PositionTicks is long pos && r.Kind != StreamKinds.LiveTv)

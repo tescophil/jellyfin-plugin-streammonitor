@@ -16,23 +16,23 @@ public class StreamMonitorController : ControllerBase
 {
     private readonly ISessionManager _sessions;
     private readonly ILiveTvManager _liveTv;
-    private readonly StreamDescriber _describer;
-    private readonly PlaybackTracker _tracker;
+    private readonly NowService _now;
+    private readonly Tv.ChannelRegistrar _registrar;
     private readonly HistoryStore _history;
     private readonly ILogger<StreamMonitorController> _logger;
 
     public StreamMonitorController(
         ISessionManager sessions,
         ILiveTvManager liveTv,
-        StreamDescriber describer,
-        PlaybackTracker tracker,
+        NowService now,
+        Tv.ChannelRegistrar registrar,
         HistoryStore history,
         ILogger<StreamMonitorController> logger)
     {
         _sessions = sessions;
         _liveTv = liveTv;
-        _describer = describer;
-        _tracker = tracker;
+        _now = now;
+        _registrar = registrar;
         _history = history;
         _logger = logger;
     }
@@ -41,50 +41,15 @@ public class StreamMonitorController : ControllerBase
     [HttpGet("Now")]
     public IActionResult GetNow()
     {
-        var now = DateTime.UtcNow;
-        var rows = new List<StreamRecord>();
-        foreach (var s in _sessions.Sessions.Where(s => s.FullNowPlayingItem != null))
-        {
-            try
-            {
-                if (_describer.Describe(s) is { } r)
-                {
-                    r.Start = _tracker.StartOf(r.Id) ?? now;
-                    rows.Add(r);
-                }
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                _logger.LogDebug(ex, "Could not describe session {Session}", s.Id);
-            }
-        }
-
-        rows.AddRange(_tracker.Recordings());
-        rows = rows.OrderBy(r => r.Start).ToList();
-        var (ffmpeg, ffmpegCount) = CpuMonitor.Ffmpeg();
+        var snap = _now.Snapshot();
         return Ok(new
         {
-            Now = now,
-            Streams = rows,
-            Counts = new
-            {
-                Streams = rows.Count,
-                LiveTv = rows.Count(r => r.Kind == StreamKinds.LiveTv),
-                Recording = rows.Count(r => r.Kind == StreamKinds.Recording),
-                Local = rows.Count(r => r.Group == "local"),
-                Recordings = rows.Count(r => r.Group == "recordings"),
-                Transcoding = rows.Count(r => r.Method == "Transcode"),
-                Bandwidth = rows.Where(r => r.Kind != StreamKinds.Recording).Sum(r => (long)(r.Bitrate ?? 0))
-            },
-            Cpu = new
-            {
-                Machine = CpuMonitor.Machine(),
-                Jellyfin = CpuMonitor.Jellyfin(),
-                Ffmpeg = ffmpeg,
-                FfmpegCount = ffmpegCount,
-                Cores = Environment.ProcessorCount
-            },
-            RefreshSeconds = Math.Clamp(Plugin.Instance!.Configuration.RefreshSeconds, 2, 60)
+            snap.Now,
+            snap.Streams,
+            snap.Counts,
+            snap.Cpu,
+            snap.RefreshSeconds,
+            Channel = new { Enabled = Plugin.Instance!.Configuration.ChannelEnabled, Registered = _registrar.IsRegistered() }
         });
     }
 
@@ -130,8 +95,7 @@ public class StreamMonitorController : ControllerBase
             switch (req.Command)
             {
                 case "Stop":
-                    await _sessions.SendPlaystateCommand(null, req.SessionId, new PlaystateRequest { Command = PlaystateCommand.Stop }, ct).ConfigureAwait(false);
-                    break;
+                    return Ok(new { Forced = await StopAsync(req.SessionId, ct).ConfigureAwait(false) });
                 case "PlayPause":
                     await _sessions.SendPlaystateCommand(null, req.SessionId, new PlaystateRequest { Command = PlaystateCommand.PlayPause }, ct).ConfigureAwait(false);
                     break;
@@ -154,6 +118,58 @@ public class StreamMonitorController : ControllerBase
         }
 
         return Ok();
+    }
+
+    /// <summary>
+    /// Asks the app to stop. If it doesn't within a few seconds (it crashed or lost its connection, so Jellyfin still
+    /// lists a "ghost" stream), ends the playback on the server instead, which also closes any Live TV tuner stream.
+    /// Returns true when it had to do that.
+    /// </summary>
+    private async Task<bool> StopAsync(string sessionId, CancellationToken ct)
+    {
+        var session = _sessions.Sessions.FirstOrDefault(s => s.Id == sessionId);
+        var item = session?.FullNowPlayingItem;
+        if (session == null || item == null)
+        {
+            return false;
+        }
+
+        // Always ask the app first (even one that looks gone), so a quiet but working app stops normally.
+        if (session.SupportsRemoteControl)
+        {
+            try
+            {
+                await _sessions.SendPlaystateCommand(null, sessionId, new PlaystateRequest { Command = PlaystateCommand.Stop }, ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+            {
+                _logger.LogDebug(ex, "Stop command to session {Session} failed; ending it on the server", sessionId);
+            }
+
+            for (var i = 0; i < 10; i++)
+            {
+                await Task.Delay(500, ct).ConfigureAwait(false);
+                var now = _sessions.Sessions.FirstOrDefault(s => s.Id == sessionId);
+                if (now?.FullNowPlayingItem == null || now.FullNowPlayingItem.Id != item.Id)
+                {
+                    return false;
+                }
+            }
+        }
+
+        var ps = session.PlayState;
+        _logger.LogInformation(
+            "Stream Monitor: {App} on {Device} ({User}) did not stop {Item}; ending the playback on the server",
+            session.Client, session.DeviceName, session.UserName, item.Name);
+        await _sessions.OnPlaybackStopped(new PlaybackStopInfo
+        {
+            SessionId = sessionId,
+            ItemId = item.Id,
+            PositionTicks = ps?.PositionTicks,
+            MediaSourceId = ps?.MediaSourceId,
+            LiveStreamId = ps?.LiveStreamId
+        }).ConfigureAwait(false);
+        return true;
     }
 
     public class StopRecordingRequest

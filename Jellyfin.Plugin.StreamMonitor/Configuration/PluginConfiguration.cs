@@ -18,4 +18,23 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Add Live TV recordings the server made to the history.</summary>
     public bool RecordRecordings { get; set; } = true;
+
+    /// <summary>Show the monitor as a channel in Jellyfin's Live TV, for TV apps that have no dashboard.</summary>
+    public bool ChannelEnabled { get; set; } = true;
+
+    /// <summary>The channel number in the guide.</summary>
+    public string ChannelNumber { get; set; } = "999";
+
+    /// <summary>Picture height of the channel: 720 or 1080.</summary>
+    public int ChannelHeight { get; set; } = 720;
+
+    /// <summary>Optional address Jellyfin uses to reach the plugin (blank = the server's own local address).</summary>
+    public string ServerBaseUrl { get; set; } = string.Empty;
+
+    /// <summary>Secret in the tuner and guide URLs, which Jellyfin fetches without signing in. Made on first start.</summary>
+    public string AccessKey { get; set; } = string.Empty;
+
+    public string RegisteredTunerId { get; set; } = string.Empty;
+
+    public string RegisteredListingId { get; set; } = string.Empty;
 }
