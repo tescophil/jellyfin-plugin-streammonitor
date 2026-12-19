@@ -19,6 +19,14 @@ public class ChannelStreamer
     /// <summary>Frame rate sent to the TV.</summary>
     private const int OutputRate = 5;
 
+    /// <summary>
+    /// Seconds of picture sent straight away when a viewer tunes in. Jellyfin checks a new stream and builds its
+    /// first chunk before playback starts, and each step waits for a few seconds of video; a stream that only
+    /// arrives in real time made the channel take about 15 seconds to start. With a head start it starts as fast
+    /// as other channels.
+    /// </summary>
+    private const int HeadStartSeconds = 8;
+
     private readonly IMediaEncoder _encoder;
     private readonly NowService _now;
     private readonly HistoryStore _history;
@@ -75,11 +83,12 @@ public class ChannelStreamer
         {
             "-hide_banner", "-nostats", "-loglevel", "error",
             "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", $"{w}x{h}", "-framerate", DrawRate.ToString(System.Globalization.CultureInfo.InvariantCulture), "-i", "pipe:0",
-            "-re", "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
+            "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
             "-map", "0:v", "-map", "1:a",
             "-vf", $"fps={OutputRate},format=yuv420p",
-            "-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage", "-crf", "23",
-            "-g", (OutputRate * 2).ToString(System.Globalization.CultureInfo.InvariantCulture), "-keyint_min", (OutputRate * 2).ToString(System.Globalization.CultureInfo.InvariantCulture), "-sc_threshold", "0",
+            "-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage,zerolatency", "-crf", "23",
+            // A keyframe every second, so Jellyfin can start and cut its chunks quickly.
+            "-g", OutputRate.ToString(System.Globalization.CultureInfo.InvariantCulture), "-keyint_min", OutputRate.ToString(System.Globalization.CultureInfo.InvariantCulture), "-sc_threshold", "0",
             "-c:a", "aac", "-b:a", "64k",
             "-shortest",
             "-f", "mpegts", "-mpegts_flags", "+resend_headers", "-flush_packets", "1", "pipe:1"
@@ -112,6 +121,7 @@ public class ChannelStreamer
             try
             {
                 using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1.0 / DrawRate));
+                var first = true;
                 do
                 {
                     byte[] frame;
@@ -125,7 +135,13 @@ public class ChannelStreamer
                         frame = new byte[w * h * 3];
                     }
 
-                    await stdin.WriteAsync(frame, cts.Token).ConfigureAwait(false);
+                    // The first picture is repeated to give Jellyfin a head start; after that, one picture per tick.
+                    for (var i = first ? HeadStartSeconds * DrawRate : 0; i >= 0; i--)
+                    {
+                        await stdin.WriteAsync(frame, cts.Token).ConfigureAwait(false);
+                    }
+
+                    first = false;
                     await stdin.FlushAsync(cts.Token).ConfigureAwait(false);
                 }
                 while (await timer.WaitForNextTickAsync(cts.Token).ConfigureAwait(false));
