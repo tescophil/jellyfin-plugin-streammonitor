@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Stream Monitor</title>
+</head>
+<body>
+<div id="StreamMonitorPage" data-role="page" class="page type-interior pluginConfigurationPage"
+     data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <style>
+        #StreamMonitorPage { --sm-accent: #00a4dc; --sm-card: rgba(128,128,128,.10); --sm-line: rgba(128,128,128,.28); }
+        #StreamMonitorPage .content-primary { max-width: none; }
+        #StreamMonitorPage .sm-header { display: flex; flex-wrap: wrap; align-items: center; gap: .9em 1.2em; margin: .4em 0 1.1em; }
+        #StreamMonitorPage .sm-mark { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; flex: none; }
+        #StreamMonitorPage .sm-mark img { width: 100%; height: 100%; display: block; }
+        #StreamMonitorPage .sm-title h2 { margin: 0; line-height: 1.2; }
+        #StreamMonitorPage .sm-title div { opacity: .7; font-size: .95em; margin-top: .15em; }
+        #StreamMonitorPage .sm-chips { margin-left: auto; display: flex; flex-wrap: wrap; gap: .5em; }
+        #StreamMonitorPage .sm-chip { display: inline-flex; align-items: center; gap: .45em; padding: .35em .9em; border-radius: 2em;
+            background: var(--sm-card); border: 1px solid var(--sm-line); font-size: .9em; white-space: nowrap; }
+        #StreamMonitorPage .sm-dot { width: .6em; height: .6em; border-radius: 50%; background: #888; }
+        #StreamMonitorPage .sm-chip.live .sm-dot { background: #42a5f5; box-shadow: 0 0 0 3px rgba(66,165,245,.3); }
+        #StreamMonitorPage .sm-chip.ok .sm-dot { background: #3cb45a; }
+
+        #StreamMonitorPage .sm-tabs { display: flex; flex-wrap: wrap; gap: .2em; margin: 0 0 1.3em; border-bottom: 1px solid var(--sm-line); }
+        #StreamMonitorPage .sm-tab { background: none; border: 0; border-bottom: 3px solid transparent; color: inherit; opacity: .65;
+            padding: .75em 1.1em; font-size: 1em; cursor: pointer; transition: opacity .15s; }
+        #StreamMonitorPage .sm-tab:hover { opacity: .9; }
+        #StreamMonitorPage .sm-tab.active { opacity: 1; border-bottom-color: var(--sm-accent); font-weight: 600; }
+        #StreamMonitorPage .sm-panel { display: none; }
+        #StreamMonitorPage .sm-panel.active { display: block; }
+
+        #StreamMonitorPage .sm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .8em; margin-bottom: 1.1em; }
+        #StreamMonitorPage .sm-stat { background: var(--sm-card); border: 1px solid var(--sm-line); border-left: 4px solid #888; border-radius: 10px;
+            padding: .75em 1em; cursor: pointer; text-align: left; color: inherit; font: inherit; transition: background .15s; }
+        #StreamMonitorPage .sm-stat:hover { background: rgba(128,128,128,.18); }
+        #StreamMonitorPage .sm-stat.selected { outline: 2px solid var(--sm-accent); outline-offset: -1px; }
+        #StreamMonitorPage .sm-stat .n { font-size: 1.8em; font-weight: 700; line-height: 1.1; }
+        #StreamMonitorPage .sm-stat .l { opacity: .75; font-size: .9em; margin-top: .15em; }
+        #StreamMonitorPage .sm-stat.all { border-left-color: var(--sm-accent); }
+        #StreamMonitorPage .sm-stat.tv { border-left-color: #42a5f5; }
+        #StreamMonitorPage .sm-stat.rec { border-left-color: #e53935; }
+        #StreamMonitorPage .sm-stat.local { border-left-color: #3cb45a; }
+        #StreamMonitorPage .sm-stat.tc { border-left-color: #e6aa28; }
+
+        #StreamMonitorPage .sm-card { background: var(--sm-card); border: 1px solid var(--sm-line); border-radius: 10px; padding: 1em 1.2em; margin-bottom: 1.1em; }
+        #StreamMonitorPage .sm-card h3 { margin: 0 0 .5em; font-size: 1em; display: flex; align-items: center; gap: .4em; flex-wrap: wrap; }
+        #StreamMonitorPage .sm-card h3 .material-icons { color: #42a5f5; font-size: 1.3em; }
+        #StreamMonitorPage .sm-card h3 .sm-sub { font-weight: normal; }
+        #StreamMonitorPage .sm-sub { font-size: .9em; opacity: .75; }
+        #StreamMonitorPage .sm-empty { opacity: .7; padding: .3em 0; }
+        #StreamMonitorPage .sm-tablescroll { overflow-x: auto; }
+        #StreamMonitorPage table.sm-plain { width: 100%; border-collapse: collapse; }
+        #StreamMonitorPage .sm-plain th { text-align: left; font-weight: normal; opacity: .7; padding: .45em .6em; border-bottom: 1px solid var(--sm-line); white-space: nowrap; }
+        #StreamMonitorPage .sm-plain td { padding: .55em .6em; border-bottom: 1px solid rgba(128,128,128,.15); vertical-align: top; }
+        #StreamMonitorPage .sm-plain tbody tr:last-child td { border-bottom: 0; }
+        #StreamMonitorPage .sm-plain tbody tr:hover { background: rgba(128,128,128,.07); }
+        #StreamMonitorPage .sm-plain .ep { font-size: .85em; opacity: .7; margin-top: .1em; }
+        #StreamMonitorPage .sm-plain td.nm { font-weight: 600; min-width: 11em; }
+        #StreamMonitorPage .sm-plain td.nm a { color: inherit; text-decoration: none; }
+        #StreamMonitorPage .sm-plain td.nm a:hover { text-decoration: underline; }
+        #StreamMonitorPage .sm-plain td.nm .ep { font-weight: normal; }
+        #StreamMonitorPage .sm-plain td.st { width: 2.4em; padding-right: 0; }
+        #StreamMonitorPage .sm-nowrap { white-space: nowrap; }
+        #StreamMonitorPage .sm-icons { display: flex; gap: .15em; }
+        #StreamMonitorPage .sm-icons .material-icons { font-size: 1.35em; }
+        #StreamMonitorPage .sm-ic-play { color: #3cb45a; }
+        #StreamMonitorPage .sm-ic-pause { color: #e6aa28; }
+        #StreamMonitorPage .sm-ic-rec { color: #e53935; }
+        #StreamMonitorPage .sm-ic-done { color: #3cb45a; opacity: .8; }
+        #StreamMonitorPage .sm-ic-part { opacity: .55; }
+        #StreamMonitorPage .sm-type { display: inline-flex; align-items: center; gap: .35em; white-space: nowrap; }
+        #StreamMonitorPage .sm-type .material-icons { font-size: 1.15em; opacity: .85; }
+        #StreamMonitorPage .sm-type.LiveTv .material-icons { color: #42a5f5; opacity: 1; }
+        #StreamMonitorPage .sm-type.Recording .material-icons, #StreamMonitorPage .sm-type.RecordedTv .material-icons { color: #ef5350; opacity: 1; }
+        #StreamMonitorPage .sm-prog { min-width: 8em; }
+        #StreamMonitorPage .sm-bar { height: 5px; border-radius: 3px; background: rgba(128,128,128,.25); overflow: hidden; margin: .35em 0 .2em; }
+        #StreamMonitorPage .sm-bar div { height: 100%; background: var(--sm-accent); }
+        #StreamMonitorPage .sm-bar.rec div { background: #e53935; }
+        #StreamMonitorPage .sm-pill { display: inline-block; padding: .1em .6em; border-radius: 1em; font-size: .8em; white-space: nowrap; font-weight: 600; }
+        #StreamMonitorPage .sm-pill.tc { background: rgba(230,170,40,.22); color: #f3c55c; }
+        #StreamMonitorPage .sm-pill.ds { background: rgba(66,165,245,.22); color: #90caf9; }
+        #StreamMonitorPage .sm-pill.dp { background: rgba(60,180,90,.22); color: #6fdc8c; }
+        #StreamMonitorPage .sm-acts { display: flex; gap: .1em; white-space: nowrap; }
+        #StreamMonitorPage .sm-act { background: none; border: 1px solid transparent; color: inherit; border-radius: 50%; width: 2.1em; height: 2.1em;
+            display: inline-flex; align-items: center; justify-content: center; cursor: pointer; opacity: .8; padding: 0; }
+        #StreamMonitorPage .sm-act:hover { opacity: 1; border-color: var(--sm-line); background: rgba(128,128,128,.15); }
+        #StreamMonitorPage .sm-act.danger:hover { color: #ff8a80; }
+        #StreamMonitorPage .sm-act:disabled { opacity: .25; cursor: default; background: none; border-color: transparent; }
+        #StreamMonitorPage .sm-act .material-icons { font-size: 1.25em; }
+
+        #StreamMonitorPage .sm-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .8em; margin-top: .8em; }
+        #StreamMonitorPage .sm-pager button { padding: .4em .9em; margin: 0; }
+        #StreamMonitorPage .sm-pager select, #StreamMonitorPage .sm-tools select, #StreamMonitorPage .sm-tools input {
+            background: rgba(128,128,128,.15); color: inherit; border: 1px solid var(--sm-line); padding: .35em .5em; border-radius: 4px; font-size: .92em; }
+        #StreamMonitorPage select option { color: #000; }
+        #StreamMonitorPage .sm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6em; margin-bottom: .7em; }
+        #StreamMonitorPage .sm-tools .sm-search { flex: 1 1 200px; max-width: 340px; }
+        #StreamMonitorPage .sm-tools .sm-search input { width: 100%; box-sizing: border-box; }
+        #StreamMonitorPage .sm-tools .sm-spacer { flex: 1 1 auto; }
+        #StreamMonitorPage .sm-tools button { margin: 0; font-size: .88em; }
+
+        #StreamMonitorPage .sm-cpu { margin-top: .9em; }
+        #StreamMonitorPage .sm-cpubar { display: flex; width: 100%; height: 14px; border-radius: 7px; overflow: hidden; background: rgba(128,128,128,.18); }
+        #StreamMonitorPage .sm-cpubar .seg { height: 100%; width: 0; transition: width .6s ease; }
+        #StreamMonitorPage .sm-cpu .jf { background: #42a5f5; }
+        #StreamMonitorPage .sm-cpu .ff { background: #ab47bc; }
+        #StreamMonitorPage .sm-cpu .rest { background: #ffa726; }
+        #StreamMonitorPage .sm-cpulegend { display: flex; flex-wrap: wrap; gap: .3em 1.4em; margin-top: .4em; font-size: .88em; align-items: center; }
+        #StreamMonitorPage .sm-cpulegend i { display: inline-block; width: .8em; height: .8em; border-radius: 2px; margin-right: .4em; vertical-align: -.05em; }
+        #StreamMonitorPage .sm-cpulegend .sm-sub { margin-left: auto; }
+
+        #StreamMonitorPage fieldset.verticalSection { background: var(--sm-card); border: 1px solid var(--sm-line); border-radius: 10px;
+            padding: .6em 1.3em 1.1em; margin: 0 0 1.1em; }
+        #StreamMonitorPage fieldset.verticalSection legend { font-size: 1.1em; font-weight: 600; padding: 0 .4em; }
+        #StreamMonitorPage .sm-save button { margin: 0; }
+        #StreamMonitorPage .sm-msg { margin-left: .8em; color: var(--sm-accent); }
+        @media (max-width: 700px) {
+            #StreamMonitorPage .sm-chips { margin-left: 0; }
+            #StreamMonitorPage .sm-cpulegend .sm-sub { margin-left: 0; }
+        }
+    </style>
+    <div data-role="content">
+        <div class="content-primary">
+            <div class="sm-header">
+                <div class="sm-mark"><img alt="" src="data:image/jpeg;base64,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"></div>
+                <div class="sm-title">
+                    <h2>Stream Monitor</h2>
+                    <div>Everything streaming from Jellyfin<span id="runningVersion"></span></div>
+                </div>
+                <div class="sm-chips">
+                    <span id="streamChip" class="sm-chip"><span class="sm-dot"></span><span id="streamChipText">Streams: ...</span></span>
+                    <span id="bwChip" class="sm-chip" title="Total bitrate of the streams being sent to clients"><span class="material-icons" aria-hidden="true" style="font-size:1.1em">speed</span><span id="bwChipText">-</span></span>
+                </div>
+            </div>
+
+            <div class="sm-tabs" role="tablist">
+                <button type="button" class="sm-tab active" data-tab="status">Status</button>
+                <button type="button" class="sm-tab" data-tab="settings">Settings</button>
+            </div>
+
+            <!-- ============ Status ============ -->
+            <div class="sm-panel active" data-panel="status">
+                <div class="sm-stats">
+                    <button type="button" class="sm-stat all selected" data-group="" title="Show every stream"><div class="n" id="nStreams">-</div><div class="l">Streaming</div></button>
+                    <button type="button" class="sm-stat tv" data-group="livetv" title="Show Live TV only"><div class="n" id="nLiveTv">-</div><div class="l">Live TV</div></button>
+                    <button type="button" class="sm-stat rec" data-group="recordings" title="Show recordings being made or watched"><div class="n" id="nRecordings">-</div><div class="l">TV recordings</div></button>
+                    <button type="button" class="sm-stat local" data-group="local" title="Show local media only"><div class="n" id="nLocal">-</div><div class="l">Local media</div></button>
+                    <button type="button" class="sm-stat tc" data-group="transcode" title="Show transcodes only"><div class="n" id="nTranscoding">-</div><div class="l">Transcoding</div></button>
+                </div>
+
+                <div id="nowCard" class="sm-card">
+                    <h3><span class="material-icons sensors" aria-hidden="true"></span><span id="nowTitle">Streaming now</span> <span id="nowFilterText" class="sm-sub"></span></h3>
+                    <div class="sm-tablescroll"><table id="nowTable" class="sm-plain">
+                        <thead><tr><th></th><th>Title</th><th>Type</th><th>Status</th><th>Duration</th><th>Progress</th><th>User</th><th>Device</th><th>Playback</th><th></th></tr></thead>
+                        <tbody id="nowRows"></tbody>
+                    </table></div>
+                    <div id="nowNone" class="sm-empty" style="display:none">Nothing is streaming right now.</div>
+                    <div id="nowPager" class="sm-pager">
+                        <span id="nowPageInfo" class="sm-sub"></span>
+                        <label class="sm-sub">Rows per page
+                            <select id="nowSize"><option>5</option><option selected>10</option><option>25</option><option>50</option></select>
+                        </label>
+                        <button id="nowPrev" is="emby-button" type="button" class="raised"><span>&lsaquo; Prev</span></button>
+                        <button id="nowNext" is="emby-button" type="button" class="raised"><span>Next &rsaquo;</span></button>
+                    </div>
+                    <div class="sm-cpu" title="CPU use of the whole machine, all cores together (100% = every core busy)">
+                        <div class="sm-cpubar"><div id="cpuJf" class="seg jf"></div><div id="cpuFf" class="seg ff"></div><div id="cpuRest" class="seg rest"></div></div>
+                        <div class="sm-cpulegend">
+                            <span><i class="jf"></i>Jellyfin <b id="cpuJfText">-</b></span>
+                            <span><i class="ff"></i><span id="cpuFfLabel">ffmpeg</span> <b id="cpuFfText">-</b></span>
+                            <span><i class="rest"></i>Rest of system <b id="cpuRestText">-</b></span>
+                            <span class="sm-sub" id="cpuTotalText"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="historyCard" class="sm-card">
+                    <h3><span class="material-icons history" aria-hidden="true"></span>History <span id="histCount" class="sm-sub"></span></h3>
+                    <div class="sm-tools">
+                        <div class="sm-search"><input id="histSearch" type="text" placeholder="Search title, user or device" /></div>
+                        <select id="histGroup" title="Type">
+                            <option value="">All types</option>
+                            <option value="livetv">Live TV</option>
+                            <option value="recordings">TV recordings</option>
+                            <option value="local">Local media</option>
+                        </select>
+                        <select id="histUser" title="User"><option value="">All users</option></select>
+                        <span class="sm-spacer"></span>
+                        <button id="btnClearHistory" is="emby-button" type="button" class="raised"><span>Clear history</span></button>
+                    </div>
+                    <div class="sm-tablescroll"><table id="histTable" class="sm-plain">
+                        <thead><tr><th></th><th>Title</th><th>Type</th><th>When</th><th>Duration</th><th>Watched</th><th>User</th><th>Device</th><th>Playback</th><th></th></tr></thead>
+                        <tbody id="histRows"></tbody>
+                    </table></div>
+                    <div id="histNone" class="sm-empty" style="display:none">Nothing in the history yet. Streams are added here when they end.</div>
+                    <div id="histPager" class="sm-pager">
+                        <span id="histPageInfo" class="sm-sub"></span>
+                        <label class="sm-sub">Rows per page
+                            <select id="histSize"><option>5</option><option selected>10</option><option>25</option><option>50</option></select>
+                        </label>
+                        <button id="histPrev" is="emby-button" type="button" class="raised"><span>&lsaquo; Prev</span></button>
+                        <button id="histNext" is="emby-button" type="button" class="raised"><span>Next &rsaquo;</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ Settings ============ -->
+            <div class="sm-panel" data-panel="settings">
+                <form id="SmConfigForm">
+                    <fieldset class="verticalSection">
+                        <legend>History</legend>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="HistoryDays">Keep history for (days, 0 = forever)</label>
+                            <input id="HistoryDays" is="emby-input" type="number" min="0" max="3650" />
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="HistoryMax">Most entries kept</label>
+                            <input id="HistoryMax" is="emby-input" type="number" min="100" max="100000" />
+                            <div class="fieldDescription">The oldest entries are dropped first.</div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="MinSeconds">Leave out plays shorter than (seconds)</label>
+                            <input id="MinSeconds" is="emby-input" type="number" min="0" max="3600" />
+                            <div class="fieldDescription">Skips quick checks and channel flicking.</div>
+                        </div>
+                        <div class="checkboxContainer">
+                            <label class="emby-checkbox-label"><input id="RecordRecordings" type="checkbox" is="emby-checkbox" /><span>Add Live TV recordings the server makes to the history</span></label>
+                        </div>
+                    </fieldset>
+                    <fieldset class="verticalSection">
+                        <legend>Display</legend>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="RefreshSeconds">Refresh Streaming now every (seconds)</label>
+                            <input id="RefreshSeconds" is="emby-input" type="number" min="2" max="60" />
+                        </div>
+                    </fieldset>
+                    <div class="sm-save"><button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            var pluginId = '124b57a5-d96b-4254-98c9-bddb8bf47e79';
+            var page = document.querySelector('#StreamMonitorPage');
+            var TYPES = {
+                LiveTv: ['Live TV', 'live_tv'], Recording: ['Recording', 'fiber_manual_record'], RecordedTv: ['Recorded TV', 'video_library'],
+                Movie: ['Movie', 'movie'], Episode: ['Episode', 'tv'], Music: ['Music', 'music_note'], Audiobook: ['Audiobook', 'menu_book'],
+                Video: ['Video', 'smart_display'], Other: ['Other', 'play_circle']
+            };
+            var nowView = { page: 0, size: 10, group: '' }, histView = { page: 0, size: 10 };
+            var lastNow = null, clockOffset = 0, nowTimer = null, histTimer = null, nowIds = '', refreshSeconds = 5;
+
+            function el(id) { return page.querySelector('#' + id); }
+            function api(path, type, body) {
+                var o = { url: ApiClient.getUrl(path), type: type || 'GET', dataType: 'json' };
+                if (body) { o.data = JSON.stringify(body); o.contentType = 'application/json'; }
+                return ApiClient.fetch(o);
+            }
+            function post(path, body) {
+                return ApiClient.fetch({ url: ApiClient.getUrl(path), type: 'POST', data: JSON.stringify(body || {}), contentType: 'application/json' });
+            }
+            function toast(text) {
+                try { require(['toast'], function (t) { t(text); }); } catch (e) { }
+            }
+
+            // ---------- helpers ----------
+            function icon(name, cls, tip) {
+                var e = document.createElement('span');
+                e.className = 'material-icons' + (cls ? ' ' + cls : '');
+                e.textContent = name; e.setAttribute('aria-hidden', 'true');
+                if (tip) { e.title = tip; }
+                return e;
+            }
+            function cell(tr, text, sub, cls) {
+                var c = document.createElement('td');
+                if (cls) { c.className = cls; }
+                if (text instanceof Node) { c.appendChild(text); } else { var a = document.createElement('div'); a.textContent = text == null || text === '' ? '-' : text; c.appendChild(a); }
+                if (sub) { var b = document.createElement('div'); b.className = 'ep'; b.textContent = sub; c.appendChild(b); }
+                tr.appendChild(c);
+                return c;
+            }
+            function two(n) { return (n < 10 ? '0' : '') + n; }
+            function clock(sec) {
+                sec = Math.max(0, Math.floor(sec));
+                var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+                return h ? h + ':' + two(m) + ':' + two(s) : m + ':' + two(s);
+            }
+            function span(sec) {
+                sec = Math.max(0, Math.floor(sec));
+                if (sec < 60) { return sec + 's'; }
+                var m = Math.floor(sec / 60), h = Math.floor(m / 60);
+                return h ? h + 'h ' + (m % 60) + 'm' : m + ' min';
+            }
+            function hm(d) { return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+            function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+            function dayName(d) {
+                var today = new Date(), yest = new Date(today.getTime() - 86400000);
+                if (sameDay(d, today)) { return 'Today'; }
+                if (sameDay(d, yest)) { return 'Yesterday'; }
+                return d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+            }
+            function rate(bps) { return bps ? (bps >= 1e6 ? (bps / 1e6).toFixed(1) + ' Mbps' : Math.round(bps / 1e3) + ' kbps') : ''; }
+            function pct(v) { return v == null ? '?' : (v < 10 ? v.toFixed(1) : Math.round(v)) + '%'; }
+            function ticksSec(t) { return t == null ? null : t / 1e7; }
+            function serverNow() { return Date.now() + clockOffset; }
+            function link(r) {
+                var nm = document.createElement('div');
+                if (r.ItemId) {
+                    var a = document.createElement('a');
+                    a.href = '#/details?id=' + r.ItemId + (ApiClient.serverId ? '&serverId=' + ApiClient.serverId() : '');
+                    a.textContent = r.Title || '-';
+                    nm.appendChild(a);
+                } else { nm.textContent = r.Title || '-'; }
+                return nm;
+            }
+            function typeCell(tr, r) {
+                var t = TYPES[r.Kind] || TYPES.Other;
+                var s = document.createElement('span'); s.className = 'sm-type ' + r.Kind;
+                s.appendChild(icon(t[1])); s.appendChild(document.createTextNode(t[0]));
+                cell(tr, s, r.Kind === 'LiveTv' || r.Kind === 'Recording' ? null : (r.Channel || null));
+            }
+            function playback(r) {
+                if (r.Kind === 'Recording') { return [document.createTextNode('Server recording'), null]; }
+                var pill = document.createElement('span');
+                var m = r.Method;
+                pill.className = 'sm-pill ' + (m === 'Transcode' ? 'tc' : m === 'DirectStream' ? 'ds' : 'dp');
+                pill.textContent = m === 'Transcode' ? 'Transcoding' : m === 'DirectStream' ? 'Direct stream' : m === 'DirectPlay' ? 'Direct play' : (m || '-');
+                if (r.Reasons) { pill.title = 'Why: ' + r.Reasons.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/,\s*/g, ', '); }
+                var codec = [];
+                if (r.VideoCodec) { codec.push(r.VideoDirect ? r.VideoCodec + ' (copy)' : r.VideoCodec); }
+                if (r.AudioCodec) { codec.push(r.AudioDirect ? r.AudioCodec + ' (copy)' : r.AudioCodec); }
+                var sub = codec.join('/');
+                if (r.Height) { sub += (sub ? ' ' : '') + r.Height + 'p'; }
+                if (r.Bitrate) { sub += (sub ? ' @ ' : '') + rate(r.Bitrate); }
+                if (r.HwAccel && m === 'Transcode') { sub += (sub ? ', ' : '') + r.HwAccel; }
+                return [pill, sub || null];
+            }
+            function deviceCell(tr, r) {
+                cell(tr, r.Device || '-', [r.Client, r.Address].filter(Boolean).join(' · ') || null);
+            }
+            function pager(prefix, view, total) {
+                var pages = Math.max(1, Math.ceil(total / view.size));
+                if (view.page >= pages) { view.page = pages - 1; }
+                var from = view.page * view.size;
+                el(prefix + 'Pager').style.display = total ? '' : 'none';
+                el(prefix + 'PageInfo').textContent = total ? (from + 1) + '-' + Math.min(from + view.size, total) + ' of ' + total : '';
+                el(prefix + 'Prev').disabled = view.page === 0;
+                el(prefix + 'Next').disabled = view.page >= pages - 1;
+                return from;
+            }
+
+            // ---------- tabs ----------
+            function showTab(name) {
+                [].forEach.call(page.querySelectorAll('.sm-tab'), function (t) { t.classList.toggle('active', t.getAttribute('data-tab') === name); });
+                [].forEach.call(page.querySelectorAll('.sm-panel'), function (p) { p.classList.toggle('active', p.getAttribute('data-panel') === name); });
+                try { sessionStorage.setItem('smTab', name); } catch (e) { }
+            }
+            [].forEach.call(page.querySelectorAll('.sm-tab'), function (t) {
+                t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); });
+            });
+
+            // ---------- streaming now ----------
+            function action(name, tip, cls, fn, disabled) {
+                var b = document.createElement('button');
+                b.type = 'button'; b.className = 'sm-act' + (cls ? ' ' + cls : ''); b.title = tip;
+                b.appendChild(icon(name));
+                b.disabled = !!disabled;
+                b.addEventListener('click', function (e) { e.preventDefault(); fn(b); });
+                return b;
+            }
+            function command(r, cmd, text) {
+                return post('StreamMonitor/Command', { SessionId: r.SessionId, Command: cmd, Text: text || null })
+                    .then(function () { setTimeout(pollNow, 700); }, function () { toast('The client did not take the command.'); });
+            }
+            function actionsCell(tr, r) {
+                var box = document.createElement('div'); box.className = 'sm-acts';
+                if (r.Kind === 'Recording') {
+                    box.appendChild(action('stop_circle', 'Stop this recording (what was recorded so far is kept)', 'danger', function () {
+                        if (!confirm('Stop recording "' + r.Title + '" now? What was recorded so far is kept.')) { return; }
+                        post('StreamMonitor/StopRecording', { TimerId: r.TimerId }).then(function () { setTimeout(pollNow, 1500); }, function () { toast('Could not stop the recording.'); });
+                    }));
+                } else {
+                    var no = !r.CanControl ? 'This app does not take remote commands' : null;
+                    box.appendChild(action(r.Paused ? 'play_arrow' : 'pause', no || (r.Paused ? 'Resume' : 'Pause'), '', function () { command(r, 'PlayPause'); }, !r.CanControl));
+                    box.appendChild(action('stop', no || 'Stop playback', 'danger', function () {
+                        if (!confirm('Stop ' + r.User + "'s playback of \"" + r.Title + '"?')) { return; }
+                        command(r, 'Stop');
+                    }, !r.CanControl));
+                    box.appendChild(action('chat', no || 'Send a message to this screen', '', function () {
+                        var text = prompt('Message to show on ' + (r.Device || 'this device') + ':');
+                        if (text && text.trim()) { command(r, 'Message', text).then(function () { toast('Message sent.'); }); }
+                    }, !r.CanControl));
+                }
+                cell(tr, box);
+            }
+            function matchesGroup(r, g) {
+                if (!g) { return true; }
+                if (g === 'transcode') { return r.Method === 'Transcode'; }
+                return r.Group === g;
+            }
+            function renderNow() {
+                var r = lastNow;
+                if (!r) { return; }
+                var all = r.Streams || [];
+                var list = all.filter(function (s) { return matchesGroup(s, nowView.group); });
+                var c = r.Counts || {};
+                el('nStreams').textContent = c.Streams;
+                el('nLiveTv').textContent = c.LiveTv;
+                el('nRecordings').textContent = c.Recordings;
+                el('nLocal').textContent = c.Local;
+                el('nTranscoding').textContent = c.Transcoding;
+                el('streamChip').className = 'sm-chip' + (all.length ? ' live' : '');
+                el('streamChipText').textContent = all.length === 1 ? '1 stream active' : all.length + ' streams active';
+                el('bwChipText').textContent = c.Bandwidth ? rate(c.Bandwidth) : 'No traffic';
+                el('nowTitle').textContent = 'Streaming now (' + all.length + ')';
+                var labels = { livetv: 'Live TV', recordings: 'TV recordings', local: 'Local media', transcode: 'Transcoding' };
+                el('nowFilterText').textContent = nowView.group ? '· showing ' + labels[nowView.group] + ' (' + list.length + ')' : '';
+
+                var rows = el('nowRows');
+                rows.innerHTML = '';
+                var from = pager('now', nowView, list.length);
+                var now = serverNow();
+                list.slice(from, from + nowView.size).forEach(function (s) {
+                    var tr = document.createElement('tr');
+                    // Status icons, as in the TV plugins: green = playing, amber = paused, red dot = recording.
+                    var st = document.createElement('div'); st.className = 'sm-icons';
+                    if (s.Kind === 'Recording') { st.appendChild(icon('fiber_manual_record', 'sm-ic-rec', 'Recording')); }
+                    else if (s.Paused) { st.appendChild(icon('pause_circle', 'sm-ic-pause', 'Paused')); }
+                    else { st.appendChild(icon('visibility', 'sm-ic-play', 'Being watched')); }
+                    cell(tr, st, null, 'st');
+
+                    var t = cell(tr, link(s), s.Kind === 'LiveTv' ? (s.Subtitle || 'No guide data') : s.Subtitle, 'nm');
+                    typeCell(tr, s);
+
+                    var started = new Date(s.Start).getTime();
+                    var elapsed = (now - started) / 1000;
+                    if (s.Kind === 'Recording') {
+                        var ends = s.Ends ? new Date(s.Ends) : null;
+                        cell(tr, 'Recording', ends ? 'until ' + hm(ends) + (s.Channel ? ' · ' + s.Channel : '') : s.Channel);
+                    } else {
+                        cell(tr, s.Paused ? 'Paused' : (s.Kind === 'LiveTv' ? 'Watching' : 'Playing'), null);
+                    }
+                    cell(tr, span(elapsed), 'since ' + hm(new Date(started)), 'sm-nowrap');
+
+                    var prog = document.createElement('div'); prog.className = 'sm-prog';
+                    var pos = ticksSec(s.PositionTicks), run = ticksSec(s.RuntimeTicks), frac = null, text = '-';
+                    if (s.Kind === 'Recording' && s.Ends) {
+                        var total = (new Date(s.Ends).getTime() - started) / 1000;
+                        frac = total > 0 ? elapsed / total : null;
+                        text = clock(elapsed) + ' / ' + clock(total);
+                    } else if (run && pos != null) {
+                        frac = pos / run; text = clock(pos) + ' / ' + clock(run);
+                    } else if (s.Kind === 'LiveTv') {
+                        text = 'Live';
+                    }
+                    if (frac != null) {
+                        var bar = document.createElement('div'); bar.className = 'sm-bar' + (s.Kind === 'Recording' ? ' rec' : '');
+                        var fill = document.createElement('div'); fill.style.width = Math.max(0, Math.min(100, frac * 100)).toFixed(1) + '%';
+                        bar.appendChild(fill); prog.appendChild(bar);
+                    }
+                    var tx = document.createElement('div'); tx.className = 'ep'; tx.textContent = text; prog.appendChild(tx);
+                    cell(tr, prog);
+
+                    cell(tr, s.User);
+                    deviceCell(tr, s);
+                    var pb = playback(s);
+                    cell(tr, pb[0], pb[1]);
+                    actionsCell(tr, s);
+                    rows.appendChild(tr);
+                });
+                el('nowTable').style.display = list.length ? '' : 'none';
+                el('nowNone').style.display = list.length ? 'none' : '';
+                el('nowNone').textContent = all.length && !list.length ? 'Nothing of this type is streaming right now.' : 'Nothing is streaming right now.';
+
+                var cpu = r.Cpu || {};
+                var total2 = cpu.Machine == null ? null : Math.min(100, cpu.Machine);
+                var ff = Math.max(0, Math.min(100, cpu.Ffmpeg || 0));
+                var jf = Math.max(0, Math.min(100 - ff, cpu.Jellyfin || 0));
+                if (total2 != null && total2 < jf + ff) { total2 = jf + ff; }
+                var rest = total2 == null ? null : Math.max(0, total2 - jf - ff);
+                el('cpuJf').style.width = jf + '%';
+                el('cpuFf').style.width = ff + '%';
+                el('cpuRest').style.width = (rest || 0) + '%';
+                el('cpuJfText').textContent = pct(cpu.Jellyfin);
+                el('cpuFfLabel').textContent = cpu.FfmpegCount === 1 ? 'ffmpeg (1)' : 'ffmpeg (' + (cpu.FfmpegCount || 0) + ')';
+                el('cpuFfText').textContent = pct(cpu.Ffmpeg || 0);
+                el('cpuRestText').textContent = rest == null ? 'n/a' : pct(rest);
+                el('cpuTotalText').textContent = 'CPU ' + (total2 == null ? '?' : pct(total2)) + ' of ' + (cpu.Cores || '?') + ' cores';
+            }
+            function pollNow() {
+                return api('StreamMonitor/Now').then(function (r) {
+                    clockOffset = new Date(r.Now).getTime() - Date.now();
+                    lastNow = r;
+                    if (r.RefreshSeconds && r.RefreshSeconds !== refreshSeconds) { refreshSeconds = r.RefreshSeconds; restartNow(); }
+                    // A stream that ended goes into the history: reload it.
+                    var ids = (r.Streams || []).map(function (s) { return s.Id; }).sort().join(',');
+                    var ended = nowIds && nowIds.split(',').some(function (id) { return id && ids.indexOf(id) < 0; });
+                    nowIds = ids;
+                    renderNow();
+                    if (ended) { setTimeout(loadHistory, 1500); }
+                }, function () { });
+            }
+            function restartNow() { stopNow(); startNow(); }
+            function startNow() { if (!nowTimer) { pollNow(); nowTimer = setInterval(pollNow, refreshSeconds * 1000); } }
+            function stopNow() { if (nowTimer) { clearInterval(nowTimer); nowTimer = null; } }
+            [].forEach.call(page.querySelectorAll('.sm-stat'), function (b) {
+                b.addEventListener('click', function () {
+                    nowView.group = b.getAttribute('data-group') || '';
+                    nowView.page = 0;
+                    [].forEach.call(page.querySelectorAll('.sm-stat'), function (x) { x.classList.toggle('selected', x === b); });
+                    renderNow();
+                });
+            });
+            el('nowSize').addEventListener('change', function () { nowView.size = parseInt(el('nowSize').value, 10) || 10; nowView.page = 0; saveSizes(); renderNow(); });
+            el('nowPrev').addEventListener('click', function () { if (nowView.page > 0) { nowView.page--; renderNow(); } });
+            el('nowNext').addEventListener('click', function () { nowView.page++; renderNow(); });
+
+            // ---------- history ----------
+            function loadHistory() {
+                var q = 'StreamMonitor/History?page=' + histView.page + '&size=' + histView.size
+                    + '&group=' + encodeURIComponent(el('histGroup').value)
+                    + '&user=' + encodeURIComponent(el('histUser').value)
+                    + '&search=' + encodeURIComponent(el('histSearch').value.trim());
+                return api(q).then(renderHistory, function () { });
+            }
+            function renderHistory(r) {
+                var items = r.Items || [], total = r.Total || 0;
+                if (items.length === 0 && total > 0 && histView.page > 0) {
+                    histView.page = Math.max(0, Math.ceil(total / histView.size) - 1);
+                    return loadHistory();
+                }
+                var sel = el('histUser'), cur = sel.value;
+                var want = [''].concat(r.Users || []).join('\n');
+                if (sel.getAttribute('data-users') !== want) {
+                    sel.setAttribute('data-users', want);
+                    sel.innerHTML = '<option value="">All users</option>';
+                    (r.Users || []).forEach(function (u) { var o = document.createElement('option'); o.value = u; o.textContent = u; sel.appendChild(o); });
+                    sel.value = cur;
+                }
+                var filtered = el('histGroup').value || el('histUser').value || el('histSearch').value.trim();
+                el('histCount').textContent = total ? '(' + total + (filtered ? ' matching' : '') + ')' : '';
+                var rows = el('histRows');
+                rows.innerHTML = '';
+                pager('hist', histView, total);
+                items.forEach(function (h) {
+                    var tr = document.createElement('tr');
+                    var st = document.createElement('div'); st.className = 'sm-icons';
+                    if (h.Kind === 'Recording') {
+                        st.appendChild(h.Completed ? icon('check_circle', 'sm-ic-done', 'Recorded to the end') : icon('fiber_manual_record', 'sm-ic-rec', 'Recording stopped early'));
+                    } else if (h.Completed) {
+                        st.appendChild(icon('check_circle', 'sm-ic-done', 'Watched to the end'));
+                    } else {
+                        st.appendChild(icon('history', 'sm-ic-part', 'Stopped part way'));
+                    }
+                    cell(tr, st, null, 'st');
+                    cell(tr, link(h), h.Subtitle, 'nm');
+                    typeCell(tr, h);
+                    var s0 = new Date(h.Start), e0 = h.End ? new Date(h.End) : null;
+                    cell(tr, dayName(s0), hm(s0) + (e0 ? ' to ' + hm(e0) : ''), 'sm-nowrap');
+                    var dur = e0 ? (e0 - s0) / 1000 : 0;
+                    cell(tr, span(dur), h.PausedSeconds >= 60 ? span(h.PausedSeconds) + ' paused' : null, 'sm-nowrap');
+                    var pos = ticksSec(h.PositionTicks), run = ticksSec(h.RuntimeTicks);
+                    if (h.Kind === 'Recording') {
+                        cell(tr, h.Completed ? 'Complete' : 'Stopped early', h.Channel);
+                    } else if (h.Kind === 'LiveTv') {
+                        cell(tr, 'Live', null);
+                    } else if (run && pos != null) {
+                        var p = Math.max(0, Math.min(100, Math.round(pos / run * 100)));
+                        var box = document.createElement('div'); box.className = 'sm-prog';
+                        var bar = document.createElement('div'); bar.className = 'sm-bar';
+                        var fill = document.createElement('div'); fill.style.width = p + '%'; bar.appendChild(fill); box.appendChild(bar);
+                        var tx = document.createElement('div'); tx.className = 'ep'; tx.textContent = (h.Completed ? 'Finished' : p + '%') + ' · ' + clock(pos) + ' / ' + clock(run);
+                        box.appendChild(tx);
+                        cell(tr, box);
+                    } else {
+                        cell(tr, h.Completed ? 'Finished' : '-');
+                    }
+                    cell(tr, h.User);
+                    deviceCell(tr, h);
+                    var pb = playback(h);
+                    cell(tr, pb[0], pb[1]);
+                    var acts = document.createElement('div'); acts.className = 'sm-acts';
+                    acts.appendChild(action('delete', 'Remove this entry from the history', 'danger', function () {
+                        api('StreamMonitor/History/' + encodeURIComponent(h.Id), 'DELETE').then(loadHistory, loadHistory);
+                    }));
+                    cell(tr, acts);
+                    rows.appendChild(tr);
+                });
+                el('histTable').style.display = items.length ? '' : 'none';
+                el('histNone').style.display = items.length ? 'none' : '';
+                el('histNone').textContent = filtered ? 'Nothing in the history matches.' : 'Nothing in the history yet. Streams are added here when they end.';
+            }
+            var searchTimer = null;
+            el('histSearch').addEventListener('input', function () {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(function () { histView.page = 0; loadHistory(); }, 300);
+            });
+            el('histGroup').addEventListener('change', function () { histView.page = 0; loadHistory(); });
+            el('histUser').addEventListener('change', function () { histView.page = 0; loadHistory(); });
+            el('histSize').addEventListener('change', function () { histView.size = parseInt(el('histSize').value, 10) || 10; histView.page = 0; saveSizes(); loadHistory(); });
+            el('histPrev').addEventListener('click', function () { if (histView.page > 0) { histView.page--; loadHistory(); } });
+            el('histNext').addEventListener('click', function () { histView.page++; loadHistory(); });
+            el('btnClearHistory').addEventListener('click', function () {
+                if (!confirm('Clear the whole playback history? This cannot be undone.')) { return; }
+                post('StreamMonitor/History/Clear').then(function () { histView.page = 0; loadHistory(); });
+            });
+
+            function saveSizes() { try { localStorage.setItem('smSizes', nowView.size + ',' + histView.size); } catch (e) { } }
+            function loadSizes() {
+                try {
+                    var v = (localStorage.getItem('smSizes') || '').split(',');
+                    if (parseInt(v[0], 10)) { nowView.size = parseInt(v[0], 10); el('nowSize').value = String(nowView.size); }
+                    if (parseInt(v[1], 10)) { histView.size = parseInt(v[1], 10); el('histSize').value = String(histView.size); }
+                } catch (e) { }
+            }
+
+            // ---------- settings ----------
+            var numFields = ['HistoryDays', 'HistoryMax', 'MinSeconds', 'RefreshSeconds'];
+            function loadConfig() {
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    numFields.forEach(function (f) { el(f).value = c[f]; });
+                    el('RecordRecordings').checked = !!c.RecordRecordings;
+                });
+            }
+            el('SmConfigForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    numFields.forEach(function (f) { var n = parseInt(el(f).value, 10); if (!isNaN(n)) { c[f] = n; } });
+                    c.RecordRecordings = el('RecordRecordings').checked;
+                    ApiClient.updatePluginConfiguration(pluginId, c).then(function (result) {
+                        Dashboard.processPluginConfigurationUpdateResult(result);
+                        restartNow();
+                    });
+                });
+                return false;
+            });
+
+            page.addEventListener('pageshow', function () {
+                ApiClient.getInstalledPlugins().then(function (list) {
+                    var id = pluginId.replace(/-/g, '').toLowerCase();
+                    var me = (list || []).filter(function (p) { return String(p.Id).replace(/-/g, '').toLowerCase() === id; })[0];
+                    el('runningVersion').textContent = me && me.Version ? ' \u00b7 version ' + me.Version : '';
+                }, function () { });
+                var tab = 'status';
+                try { tab = sessionStorage.getItem('smTab') || 'status'; } catch (e) { }
+                showTab(tab);
+                loadSizes();
+                loadConfig();
+                startNow();
+                loadHistory();
+                if (!histTimer) { histTimer = setInterval(loadHistory, 30000); }
+            });
+            page.addEventListener('pagehide', function () {
+                stopNow();
+                if (histTimer) { clearInterval(histTimer); histTimer = null; }
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

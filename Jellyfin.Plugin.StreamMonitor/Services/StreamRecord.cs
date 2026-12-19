@@ -1,0 +1,98 @@
+namespace Jellyfin.Plugin.StreamMonitor.Services;
+
+/// <summary>Kinds of stream, as shown in the Type column.</summary>
+public static class StreamKinds
+{
+    public const string LiveTv = "LiveTv";
+    public const string Recording = "Recording";
+    public const string RecordedTv = "RecordedTv";
+    public const string Movie = "Movie";
+    public const string Episode = "Episode";
+    public const string Music = "Music";
+    public const string Audiobook = "Audiobook";
+    public const string Video = "Video";
+    public const string Other = "Other";
+
+    /// <summary>The group a kind belongs to for the filters: livetv, recordings or local.</summary>
+    public static string Group(string kind) => kind switch
+    {
+        LiveTv => "livetv",
+        Recording or RecordedTv => "recordings",
+        _ => "local"
+    };
+}
+
+/// <summary>One stream: something playing now, a recording in progress, or a finished entry in the history.</summary>
+public class StreamRecord
+{
+    public string Id { get; set; } = string.Empty;
+
+    public string Kind { get; set; } = StreamKinds.Other;
+
+    public string Group => StreamKinds.Group(Kind);
+
+    public string Title { get; set; } = string.Empty;
+
+    public string? Subtitle { get; set; }
+
+    /// <summary>The Live TV channel (live TV, recordings) or null.</summary>
+    public string? Channel { get; set; }
+
+    public string? ItemId { get; set; }
+
+    public string? SessionId { get; set; }
+
+    public string User { get; set; } = string.Empty;
+
+    public string? Device { get; set; }
+
+    public string? Client { get; set; }
+
+    public string? Address { get; set; }
+
+    /// <summary>DirectPlay, DirectStream, Transcode, or null when not known (recordings).</summary>
+    public string? Method { get; set; }
+
+    public bool Paused { get; set; }
+
+    public string? VideoCodec { get; set; }
+
+    public string? AudioCodec { get; set; }
+
+    public bool? VideoDirect { get; set; }
+
+    public bool? AudioDirect { get; set; }
+
+    public int? Height { get; set; }
+
+    public int? Bitrate { get; set; }
+
+    public string? HwAccel { get; set; }
+
+    public string? Reasons { get; set; }
+
+    public DateTime Start { get; set; }
+
+    public DateTime? End { get; set; }
+
+    public long? PositionTicks { get; set; }
+
+    public long? RuntimeTicks { get; set; }
+
+    /// <summary>Seconds spent paused (history only).</summary>
+    public long PausedSeconds { get; set; }
+
+    /// <summary>The client takes remote commands (pause, stop, message).</summary>
+    public bool CanControl { get; set; }
+
+    /// <summary>Recordings: the Live TV timer, so the recording can be stopped.</summary>
+    public string? TimerId { get; set; }
+
+    /// <summary>Recordings: when the programme ends.</summary>
+    public DateTime? Ends { get; set; }
+
+    /// <summary>History: played to the end (or a recording that finished on time).</summary>
+    public bool Completed { get; set; }
+
+    public StreamRecord Copy() => (StreamRecord)MemberwiseClone();
+}
