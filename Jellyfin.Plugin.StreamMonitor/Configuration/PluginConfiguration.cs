@@ -34,6 +34,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Secret in the tuner and guide URLs, which Jellyfin fetches without signing in. Made on first start.</summary>
     public string AccessKey { get; set; } = string.Empty;
 
+    /// <summary>The picture height Jellyfin last saw the channel at (to clear its cached stream details on a change).</summary>
+    public int AppliedChannelHeight { get; set; }
+
     public string RegisteredTunerId { get; set; } = string.Empty;
 
     public string RegisteredListingId { get; set; } = string.Empty;
