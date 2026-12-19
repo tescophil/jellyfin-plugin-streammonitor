@@ -6,9 +6,21 @@ A Jellyfin plugin that adds a **Stream Monitor** page to the admin dashboard men
 server on one page, **one line per stream**, plus a **playback history** underneath. It replaces squinting at the
 built-in Devices cards.
 
+**And it's on your TV too.** The plugin adds its own **Stream Monitor channel to Live TV**, so the same live view
+plays on any TV app (Android TV, webOS, Fire TV...), which have no admin dashboard. Just tune to channel 999. The
+picture is drawn by the plugin itself and only runs while someone is watching.
+
 It uses the same "Streaming now" layout as the [Plex TV](https://github.com/tescophil/jellyfin-plugin-plextv),
 [Pluto TV](https://github.com/tescophil/jellyfin-plugin-plutotv) and
 [BBC Live TV](https://github.com/tescophil/jellyfin-plugin-bbc-livetv) plugins, but covers every kind of stream.
+
+**The dashboard page**
+
+<p align="center"><img src="docs/images/dashboard.png" alt="Stream Monitor dashboard page: Streaming now and History" width="900"></p>
+
+**The Stream Monitor channel in Live TV**
+
+<p align="center"><img src="docs/images/tv-channel.png" alt="The Stream Monitor Live TV channel on a TV" width="900"></p>
 
 ## What it shows
 

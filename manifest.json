@@ -2,8 +2,8 @@
   {
     "guid": "124b57a5-d96b-4254-98c9-bddb8bf47e79",
     "name": "Stream Monitor",
-    "description": "Shows everything streaming from Jellyfin on one dashboard page, one line per stream (Live TV, recordings and local media), with pause, stop and message buttons, and a searchable playback history.",
-    "overview": "Everything streaming from Jellyfin on one dashboard page, with a playback history.",
+    "description": "Shows everything streaming from Jellyfin on one dashboard page and as a Live TV channel for your TV: one line per stream (Live TV, recordings and local media), with pause, stop and message buttons, and a searchable playback history.",
+    "overview": "Everything streaming from Jellyfin on one dashboard page and as a Live TV channel on your TV, with a playback history.",
     "owner": "tescophil",
     "category": "General",
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",

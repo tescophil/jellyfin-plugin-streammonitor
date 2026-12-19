@@ -5,9 +5,9 @@ version: "1.0.0.0"
 targetAbi: "12.0.0.0"
 framework: "net10.0"
 owner: "tescophil"
-overview: "Everything streaming from Jellyfin on one dashboard page, with a playback history."
+overview: "Everything streaming from Jellyfin on one dashboard page and as a Live TV channel on your TV, with a playback history."
 description: >
-  Shows everything streaming from Jellyfin on one dashboard page, one line per stream (Live TV, recordings and local media), with pause, stop and message buttons, and a searchable playback history.
+  Shows everything streaming from Jellyfin on one dashboard page and as a Live TV channel for your TV: one line per stream (Live TV, recordings and local media), with pause, stop and message buttons, and a searchable playback history.
 category: "General"
 artifacts:
   - "Jellyfin.Plugin.StreamMonitor.dll"
