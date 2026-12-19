@@ -178,6 +178,15 @@ public class ChannelRegistrar : IHostedService
             }
         }
 
+        if (cfg.AppliedChannelHeight != cfg.ChannelHeight)
+        {
+            // Also runs once after updating from a version that didn't track this, in case the size was changed then.
+            ClearProbeCache();
+
+            cfg.AppliedChannelHeight = cfg.ChannelHeight;
+            Plugin.Instance!.SaveConfiguration();
+        }
+
         if (changed)
         {
             options.TunerHosts = tuners.ToArray();
@@ -185,6 +194,76 @@ public class ChannelRegistrar : IHostedService
             _serverConfig.SaveConfiguration("livetv", options);
             RefreshGuide();
         }
+    }
+
+    /// <summary>
+    /// Jellyfin checks a Live TV stream the first time it is played and keeps what it found (picture size, codecs,
+    /// estimated bitrate) in cache/mediainfo for good, so after a picture size change it would go on describing the
+    /// channel at the old size. Deletes Jellyfin's saved details of this channel's stream, recognised by what only
+    /// this channel sends: H.264 at 5 frames per second, 1280x720 or 1920x1080, with AAC sound. The next time the
+    /// channel is played Jellyfin checks it again (that first start takes a few seconds longer).
+    /// </summary>
+    private void ClearProbeCache()
+    {
+        var dir = Path.Combine(_serverConfig.ApplicationPaths.CachePath, "mediainfo");
+        if (!Directory.Exists(dir))
+        {
+            return;
+        }
+
+        var removed = 0;
+        foreach (var file in Directory.EnumerateFiles(dir, "*.json"))
+        {
+            try
+            {
+                if (IsOurs(File.ReadAllText(file)))
+                {
+                    File.Delete(file);
+                    removed++;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                _logger.LogDebug(ex, "Could not check {File}", file);
+            }
+        }
+
+        _logger.LogInformation("Picture size of the Stream Monitor channel changed; cleared {Count} saved stream description(s)", removed);
+    }
+
+    private static bool IsOurs(string json)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("MediaStreams", out var streams) || streams.ValueKind != System.Text.Json.JsonValueKind.Array)
+        {
+            return false;
+        }
+
+        static string Str(System.Text.Json.JsonElement e, string name) =>
+            e.TryGetProperty(name, out var v) ? (v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() ?? string.Empty : v.ToString()) : string.Empty;
+        static double Num(System.Text.Json.JsonElement e, string name) =>
+            e.TryGetProperty(name, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.Number ? v.GetDouble() : 0;
+
+        var video = false;
+        var audio = false;
+        foreach (var st in streams.EnumerateArray())
+        {
+            var type = Str(st, "Type");
+            var codec = Str(st, "Codec");
+            if ((type == "Video" || type == "1") && codec.Equals("h264", StringComparison.OrdinalIgnoreCase))
+            {
+                var fps = Math.Max(Num(st, "RealFrameRate"), Num(st, "AverageFrameRate"));
+                var h = Num(st, "Height");
+                var w = Num(st, "Width");
+                video = Math.Abs(fps - 5) < 0.01 && ((w == 1280 && h == 720) || (w == 1920 && h == 1080));
+            }
+            else if ((type == "Audio" || type == "0") && codec.Equals("aac", StringComparison.OrdinalIgnoreCase))
+            {
+                audio = true;
+            }
+        }
+
+        return video && audio;
     }
 
     /// <summary>Asks Jellyfin to re-read its tuners and guides, so the channel appears (or goes) straight away.</summary>
