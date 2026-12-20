@@ -31,10 +31,12 @@
         #StreamMonitorPage .sm-card h3 .sm-castwrap .material-icons { color: inherit; font-size: 1.35em; }
         #StreamMonitorPage .sm-card h3 .sm-castwrap .casting .material-icons { color: var(--sm-accent); }
         #StreamMonitorPage .sm-castmenu { position: absolute; right: 0; top: 2.4em; z-index: 10; min-width: 18em; max-width: 26em; padding: .4em 0;
-            background: #202020; color: #eee; border: 1px solid var(--sm-line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.45); font-size: .95em; }
+            background: #202020; color: #eee; border: 1px solid var(--sm-line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.45); font-size: .95em;
+            max-height: min(70vh, 32em); overflow-y: auto; }
         #StreamMonitorPage .sm-castmenu .hd { padding: .35em 1em .45em; opacity: .7; font-size: .9em; }
         #StreamMonitorPage .sm-castmenu .msg { padding: .45em 1em; opacity: .85; white-space: normal; }
         #StreamMonitorPage .sm-castmenu .msg.bad { color: #ff8a80; opacity: 1; }
+        #StreamMonitorPage .sm-castmenu .msg.ok { color: #81c784; opacity: 1; }
         #StreamMonitorPage .sm-castmenu button { display: flex; align-items: center; gap: .6em; width: 100%; background: none; border: 0; color: inherit;
             font: inherit; text-align: left; padding: .5em 1em; cursor: pointer; }
         #StreamMonitorPage .sm-castmenu button:hover:not(:disabled) { background: rgba(128,128,128,.2); }
@@ -748,6 +750,8 @@
             function renderCastMenu() {
                 var menu = el('castMenu');
                 menu.innerHTML = '';
+                // The outcome goes first, so it is seen even with a long list of devices.
+                if (castMsg) { menuText(menu, 'msg' + (castMsg.bad ? ' bad' : ' ok'), castMsg.text); menu.appendChild(document.createElement('hr')); }
                 if (castCurrent) {
                     menuText(menu, 'hd', 'Casting to');
                     menuItem(menu, 'tv', castCurrent.Name, castCurrent.Host, function () { }, true);
@@ -769,7 +773,6 @@
                         menuItem(menu, 'refresh', 'Look again', '', function () { castDevices = null; renderCastMenu(); findCastDevices(true); }, !!castBusy);
                     }
                 }
-                if (castMsg) { menuText(menu, 'msg' + (castMsg.bad ? ' bad' : ''), castMsg.text); }
             }
             function findCastDevices(refresh) {
                 return api('StreamMonitor/Cast/Devices' + (refresh ? '?refresh=true' : '')).then(function (r) {
