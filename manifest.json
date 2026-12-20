@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.2.0.12",
+        "changelog": "- **Cast the monitor to a TV**: a new \"Cast to a TV\" section on the Settings tab lists the Google Cast devices on your\n  network (Chromecast, Google TV, TVs with Cast built in). Pick one and press Cast: the device plays the monitor\n  straight from the server, so no browser tab or phone has to stay open. Stop casting turns it off. Devices the server\n  can't find by itself (Jellyfin in Docker without host networking) can be added by address.\n- **Cast from Home Assistant or a script**: `/StreamMonitor/tv/cast?key=...&device=Living%20Room%20TV` starts casting\n  and `/StreamMonitor/tv/cast/stop?...` stops it, with no sign-in (they use the plugin's access key). The Settings tab\n  shows them ready to copy.\n- The monitor is also available as an MP4 stream (`/StreamMonitor/tv/live.mp4?key=...`), which Home Assistant's\n  `media_player.play_media` and other players can play directly.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.2.0/stream-monitor_1.2.0.12.zip",
+        "checksum": "5a031785463a9167413340b1006b74c4",
+        "timestamp": "2026-12-20T11:23:05Z"
+      },
+      {
+        "version": "1.2.0.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **Cast the monitor to a TV**: a new \"Cast to a TV\" section on the Settings tab lists the Google Cast devices on your\n  network (Chromecast, Google TV, TVs with Cast built in). Pick one and press Cast: the device plays the monitor\n  straight from the server, so no browser tab or phone has to stay open. Stop casting turns it off. Devices the server\n  can't find by itself (Jellyfin in Docker without host networking) can be added by address.\n- **Cast from Home Assistant or a script**: `/StreamMonitor/tv/cast?key=...&device=Living%20Room%20TV` starts casting\n  and `/StreamMonitor/tv/cast/stop?...` stops it, with no sign-in (they use the plugin's access key). The Settings tab\n  shows them ready to copy.\n- The monitor is also available as an MP4 stream (`/StreamMonitor/tv/live.mp4?key=...`), which Home Assistant's\n  `media_player.play_media` and other players can play directly.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.2.0/stream-monitor_1.2.0.11.zip",
+        "checksum": "63035643cd6971936ad13b901388ffa2",
+        "timestamp": "2026-12-20T11:23:05Z"
+      },
+      {
         "version": "1.1.7.12",
         "changelog": "- The Stream Monitor channel no longer reserves 8 Mbps (20 Mbps at 1080p) when Jellyfin converts it for a player.\n  Jellyfin can't measure a live channel's bitrate, so it guessed from the picture size; the plugin now caps the\n  channel at 1 Mbps (2 Mbps at 1080p) through its tuner's fallback maximum streaming bitrate. The picture is\n  unchanged: a mostly still 5 fps picture needs well under that.",
         "targetAbi": "12.0.0.0",
