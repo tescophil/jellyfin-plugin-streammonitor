@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.StreamMonitor.Api;
 
@@ -25,9 +26,11 @@ public class TvController : ControllerBase
     private readonly ChannelStreamer _streamer;
     private readonly IHostApplicationLifetime _lifetime;
     private readonly CastService _cast;
+    private readonly ILogger<TvController> _logger;
 
-    public TvController(ChannelRegistrar registrar, ChannelStreamer streamer, IHostApplicationLifetime lifetime, CastService cast)
+    public TvController(ChannelRegistrar registrar, ChannelStreamer streamer, IHostApplicationLifetime lifetime, CastService cast, ILogger<TvController> logger)
     {
+        _logger = logger;
         _registrar = registrar;
         _streamer = streamer;
         _lifetime = lifetime;
@@ -228,7 +231,8 @@ public class TvController : ControllerBase
         }
         catch (Exception ex) when (CastController.IsDeviceError(ex))
         {
-            return StatusCode(StatusCodes.Status502BadGateway, new { Error = CastController.Describe(ex) });
+            _logger.LogWarning(ex, "Cast to {Device} failed", device);
+            return Conflict(new { Error = CastController.Describe(ex) });
         }
     }
 }

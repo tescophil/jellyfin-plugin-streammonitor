@@ -71,12 +71,12 @@ public class CastController : ControllerBase
         catch (Exception ex) when (IsDeviceError(ex))
         {
             _logger.LogWarning(ex, "Cast to {Host} failed", host);
-            return StatusCode(502, new { Error = Describe(ex) });
+            return Conflict(new { Error = Describe(ex) });
         }
     }
 
-    internal static bool IsDeviceError(Exception ex) => ex is CastException or SocketException or IOException
-        or System.Security.Authentication.AuthenticationException or InvalidDataException;
+    /// <summary>Anything but a cancelled request or running out of memory: shown on the page rather than as a bare 500.</summary>
+    internal static bool IsDeviceError(Exception ex) => ex is not OperationCanceledException and not OutOfMemoryException;
 
     internal static string Describe(Exception ex) => ex switch
     {
@@ -84,6 +84,8 @@ public class CastController : ControllerBase
         SocketException se when se.SocketErrorCode is SocketError.ConnectionRefused => "The device refused the connection (is it a Cast device?).",
         SocketException se when se.SocketErrorCode is SocketError.TimedOut or SocketError.HostUnreachable or SocketError.NetworkUnreachable
             => "Couldn't reach the device from the server.",
-        _ => "Couldn't talk to the device: " + ex.Message
+        SocketException or IOException or System.Security.Authentication.AuthenticationException or InvalidDataException
+            => "Couldn't talk to the device: " + ex.Message,
+        _ => "Casting failed: " + ex.GetType().Name + ": " + ex.Message
     };
 }

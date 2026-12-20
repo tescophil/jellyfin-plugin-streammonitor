@@ -699,7 +699,8 @@
             var castDevices = [], castLoaded = false;
             function castErr(res, fallback) {
                 if (res && typeof res.json === 'function') {
-                    return res.json().then(function (j) { return (j && j.Error) || fallback; }, function () { return fallback; });
+                    var withStatus = fallback + (res.status ? ' (HTTP ' + res.status + ')' : '');
+                    return res.json().then(function (j) { return (j && j.Error) || withStatus; }, function () { return withStatus; });
                 }
                 return Promise.resolve(fallback);
             }

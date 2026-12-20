@@ -164,7 +164,10 @@ public class CastService
                     var app = (m.Json?["status"]?["applications"] as JsonArray)?
                         .OfType<JsonObject>()
                         .FirstOrDefault(a => string.Equals(a["appId"]?.ToString(), MediaReceiverId, StringComparison.OrdinalIgnoreCase));
-                    transportId = app?["transportId"]?.ToString();
+                    // Only once the player is ready to take media: a device that was idle reports the app starting
+                    // (with a transportId) before its media channel is listening, and a LOAD sent then fails.
+                    var ready = app?["namespaces"] is not JsonArray ns || ns.OfType<JsonObject>().Any(n => n["name"]?.ToString() == NsMedia);
+                    transportId = ready ? app?["transportId"]?.ToString() : null;
                     return transportId != null;
                 },
                 TimeSpan.FromSeconds(20),
@@ -181,6 +184,31 @@ public class CastService
         }
 
         await c.SendAsync(transportId, CastClient.NsConnection, new JsonObject { ["type"] = "CONNECT" }, ct).ConfigureAwait(false);
+
+        // A player that has only just started can still turn the first LOAD down; give it a few tries.
+        for (var attempt = 1; ; attempt++)
+        {
+            var failure = await LoadAsync(c, transportId, url, contentType, title, ct).ConfigureAwait(false);
+            if (failure == null)
+            {
+                break;
+            }
+
+            if (attempt >= 4)
+            {
+                throw new CastException("The device couldn't play the stream (" + failure + "). Check it can reach " + url.Split('?')[0] + ".");
+            }
+
+            _logger.LogDebug("Cast: {Host} answered the LOAD with {Failure}; trying again", host, failure);
+            await Task.Delay(TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
+        }
+
+        _logger.LogInformation("Cast: {Title} sent to {Host}:{Port}", title, host, port);
+    }
+
+    /// <summary>Sends one LOAD and waits for the answer. Returns null when it plays (or hasn't answered yet), else the failure.</summary>
+    private static async Task<string?> LoadAsync(CastClient c, string transportId, string url, string contentType, string title, CancellationToken ct)
+    {
         var loadId = c.NextRequestId();
         await c.SendAsync(transportId, NsMedia, new JsonObject
         {
@@ -198,24 +226,22 @@ public class CastService
         }, ct).ConfigureAwait(false);
 
         // The player answers the LOAD with its status once the video starts, or with LOAD_FAILED.
+        var id = loadId.ToString(System.Globalization.CultureInfo.InvariantCulture);
         try
         {
             var reply = await c.WaitForAsync(
-                m => m.Namespace == NsMedia && (m.Json?["requestId"]?.ToString() == loadId.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    || m.Type is "LOAD_FAILED" or "LOAD_CANCELLED" or "INVALID_REQUEST"),
+                m => m.Namespace == NsMedia && (m.Json?["requestId"]?.ToString() == id || m.Type is "LOAD_FAILED" or "LOAD_CANCELLED" or "INVALID_REQUEST"),
                 TimeSpan.FromSeconds(25),
                 ct).ConfigureAwait(false);
-            if (reply.Type is "LOAD_FAILED" or "LOAD_CANCELLED" or "INVALID_REQUEST")
-            {
-                throw new CastException("The device couldn't play the stream (" + reply.Type + "). Check it can reach " + url.Split('?')[0] + ".");
-            }
+            return reply.Type is "LOAD_FAILED" or "LOAD_CANCELLED" or "INVALID_REQUEST"
+                ? reply.Type + (reply.Json?["reason"] is JsonNode r ? ": " + r : string.Empty)
+                : null;
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            // No answer yet: it may still be starting. Leave it to it.
+            // No answer yet: it may still be buffering. Leave it to it.
+            return null;
         }
-
-        _logger.LogInformation("Cast: {Title} sent to {Host}:{Port}", title, host, port);
     }
 
     /// <summary>Stops whatever app the device is running (as "Stop casting" does in Google Home).</summary>
