@@ -252,9 +252,25 @@ public static class DashboardRenderer
             bx += w;
         }
 
-        var legend = $"CPU {Pct(total2)} of {cpu.Cores} cores  ·  Jellyfin {Pct(cpu.Jellyfin)}  ·  ffmpeg ({cpu.FfmpegCount}) {Pct(cpu.Ffmpeg)}";
-        c.Text(legend, X(M + BarW + 16), X(fy + 10), X(13), Dim);
-        c.Text(counts.Bandwidth > 0 ? "Bandwidth " + Rate(counts.Bandwidth) : "No traffic", X(right + 18), X(fy + 10), X(13), Dim, align: 2);
+        // Colour key, as on the dashboard page: a square of each bar colour, its name and its share.
+        var lx = M + BarW + 20;
+        foreach (var (label, value, col) in new[]
+        {
+            ("Jellyfin", Pct(cpu.Jellyfin), Blue),
+            ($"ffmpeg ({cpu.FfmpegCount})", Pct(cpu.Ffmpeg), Purple),
+            ("Rest of system", total2 == null ? "n/a" : Pct(rest), Orange)
+        })
+        {
+            c.FillRoundRect(X(lx), X(fy - 1), X(12), X(12), X(2), col);
+            lx += 18;
+            lx += c.Text(label + " ", X(lx), X(fy + 10), X(14), Dim) / s;
+            lx += c.Text(value, X(lx), X(fy + 10), X(14), White, true) / s + 22;
+        }
+
+        var bwText = counts.Bandwidth > 0 ? "Bandwidth " + Rate(counts.Bandwidth) : "No traffic";
+        var bwW = Canvas.Measure(bwText, X(14)) / s;
+        c.Text($"CPU {Pct(total2)} of {cpu.Cores} cores", X(right + 18 - bwW - 28), X(fy + 10), X(14), Dim, align: 2);
+        c.Text(bwText, X(right + 18), X(fy + 10), X(14), Dim, align: 2);
     }
 
     private const int MarkSize = 160;
