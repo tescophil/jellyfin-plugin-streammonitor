@@ -66,8 +66,11 @@ public class ChannelStreamer
         return canvas;
     }
 
-    /// <summary>Streams the channel into output until the viewer goes away (ct) or something fails.</summary>
-    public async Task RunAsync(Stream output, CancellationToken ct)
+    /// <summary>
+    /// Streams the channel into output until the viewer goes away (ct) or something fails. mp4 = fragmented MP4
+    /// (what a Cast device plays from a URL) instead of MPEG-TS (what Jellyfin's Live TV tuner reads).
+    /// </summary>
+    public async Task RunAsync(Stream output, CancellationToken ct, bool mp4 = false)
     {
         var (w, h) = Size();
         var psi = new ProcessStartInfo
@@ -90,16 +93,23 @@ public class ChannelStreamer
             // A keyframe every second, so Jellyfin can start and cut its chunks quickly.
             "-g", OutputRate.ToString(System.Globalization.CultureInfo.InvariantCulture), "-keyint_min", OutputRate.ToString(System.Globalization.CultureInfo.InvariantCulture), "-sc_threshold", "0",
             "-c:a", "aac", "-b:a", "64k",
-            "-shortest",
-            "-f", "mpegts", "-mpegts_flags", "+resend_headers", "-flush_packets", "1", "pipe:1"
+            "-shortest"
         })
+        {
+            psi.ArgumentList.Add(a);
+        }
+
+        var container = mp4
+            ? new[] { "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-frag_duration", "1000000", "-flush_packets", "1", "pipe:1" }
+            : new[] { "-f", "mpegts", "-mpegts_flags", "+resend_headers", "-flush_packets", "1", "pipe:1" };
+        foreach (var a in container)
         {
             psi.ArgumentList.Add(a);
         }
 
         using var proc = new Process { StartInfo = psi };
         proc.Start();
-        _logger.LogInformation("Stream Monitor channel started ({W}x{H}, ffmpeg pid {Pid})", w, h, proc.Id);
+        _logger.LogInformation("Stream Monitor channel started ({W}x{H}, {Format}, ffmpeg pid {Pid})", w, h, mp4 ? "MP4" : "MPEG-TS", proc.Id);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
 
         var stderr = Task.Run(async () =>
