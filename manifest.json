@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.2.1.12",
+        "changelog": "- Casting: the first press of Cast no longer fails when the Cast device is idle. The plugin now waits until the\n  device's media player is ready before sending it the monitor, and tries again if a just-started player turns the\n  first request down.\n- Casting errors now show the real reason on the page (they were hidden behind \"Casting failed\" when Jellyfin is\n  behind a reverse proxy), and are written to Jellyfin's log.\n- Casting moved to a **cast button at the top right of Streaming now**. Click it for a list of your Cast devices\n  and pick one to start casting. While casting, the button shows which device it's on and a Stop option. The\n  Settings tab keeps the devices added by address and the Home Assistant URLs.\n- The monitor cast to a TV now shows up on the monitor itself: a \"Stream Monitor\" line under Streaming now (user\n  Cast, the TV's name as the device; its Stop button stops the cast), on the TV picture, and in the history when it\n  ends. Players using the MP4 link directly (e.g. Home Assistant) are listed too.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.2.1/stream-monitor_1.2.1.12.zip",
+        "checksum": "3c0f93153dd0d0852d7f8b2009f3850d",
+        "timestamp": "2026-12-20T11:41:58Z"
+      },
+      {
+        "version": "1.2.1.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- Casting: the first press of Cast no longer fails when the Cast device is idle. The plugin now waits until the\n  device's media player is ready before sending it the monitor, and tries again if a just-started player turns the\n  first request down.\n- Casting errors now show the real reason on the page (they were hidden behind \"Casting failed\" when Jellyfin is\n  behind a reverse proxy), and are written to Jellyfin's log.\n- Casting moved to a **cast button at the top right of Streaming now**. Click it for a list of your Cast devices\n  and pick one to start casting. While casting, the button shows which device it's on and a Stop option. The\n  Settings tab keeps the devices added by address and the Home Assistant URLs.\n- The monitor cast to a TV now shows up on the monitor itself: a \"Stream Monitor\" line under Streaming now (user\n  Cast, the TV's name as the device; its Stop button stops the cast), on the TV picture, and in the history when it\n  ends. Players using the MP4 link directly (e.g. Home Assistant) are listed too.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.2.1/stream-monitor_1.2.1.11.zip",
+        "checksum": "f126879cbdfc11019e905ca6c9efe1d4",
+        "timestamp": "2026-12-20T11:41:58Z"
+      },
+      {
         "version": "1.2.0.12",
         "changelog": "- **Cast the monitor to a TV**: a new \"Cast to a TV\" section on the Settings tab lists the Google Cast devices on your\n  network (Chromecast, Google TV, TVs with Cast built in). Pick one and press Cast: the device plays the monitor\n  straight from the server, so no browser tab or phone has to stay open. Stop casting turns it off. Devices the server\n  can't find by itself (Jellyfin in Docker without host networking) can be added by address.\n- **Cast from Home Assistant or a script**: `/StreamMonitor/tv/cast?key=...&device=Living%20Room%20TV` starts casting\n  and `/StreamMonitor/tv/cast/stop?...` stops it, with no sign-in (they use the plugin's access key). The Settings tab\n  shows them ready to copy.\n- The monitor is also available as an MP4 stream (`/StreamMonitor/tv/live.mp4?key=...`), which Home Assistant's\n  `media_player.play_media` and other players can play directly.",
         "targetAbi": "12.0.0.0",
