@@ -28,7 +28,7 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Picture height of the channel: 720 or 1080.</summary>
     public int ChannelHeight { get; set; } = 720;
 
-    /// <summary>Optional address Jellyfin uses to reach the plugin (blank = the server's own local address).</summary>
+    /// <summary>Optional address Jellyfin and Cast devices use to reach the plugin (blank = the server's own local address).</summary>
     public string ServerBaseUrl { get; set; } = string.Empty;
 
     /// <summary>Secret in the tuner and guide URLs, which Jellyfin fetches without signing in. Made on first start.</summary>
@@ -36,6 +36,9 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>The picture height Jellyfin last saw the channel at (to clear its cached stream details on a change).</summary>
     public int AppliedChannelHeight { get; set; }
+
+    /// <summary>Cast devices to list besides the ones found on the network: one per line, "address" or "Name = address".</summary>
+    public string CastDevices { get; set; } = string.Empty;
 
     public string RegisteredTunerId { get; set; } = string.Empty;
 

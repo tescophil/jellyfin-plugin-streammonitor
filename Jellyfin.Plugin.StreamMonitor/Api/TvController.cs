@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Xml;
+using Jellyfin.Plugin.StreamMonitor.Cast;
 using Jellyfin.Plugin.StreamMonitor.Tv;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -23,12 +24,14 @@ public class TvController : ControllerBase
     private readonly ChannelRegistrar _registrar;
     private readonly ChannelStreamer _streamer;
     private readonly IHostApplicationLifetime _lifetime;
+    private readonly CastService _cast;
 
-    public TvController(ChannelRegistrar registrar, ChannelStreamer streamer, IHostApplicationLifetime lifetime)
+    public TvController(ChannelRegistrar registrar, ChannelStreamer streamer, IHostApplicationLifetime lifetime, CastService cast)
     {
         _registrar = registrar;
         _streamer = streamer;
         _lifetime = lifetime;
+        _cast = cast;
     }
 
     private string BaseUrl()
@@ -148,9 +151,20 @@ public class TvController : ControllerBase
 
     [HttpGet("live.ts")]
     [AllowAnonymous]
-    public async Task Live([FromQuery] string? key)
+    public Task Live([FromQuery] string? key)
+        => Stream(key, false, Plugin.Instance!.Configuration.ChannelEnabled);
+
+    /// <summary>
+    /// The monitor as fragmented MP4, which Cast devices (and most other players) can play from a URL. Unlike the
+    /// Live TV stream it works with the channel turned off.
+    /// </summary>
+    [HttpGet("live.mp4")]
+    [AllowAnonymous]
+    public Task LiveMp4([FromQuery] string? key) => Stream(key, true, true);
+
+    private async Task Stream(string? key, bool mp4, bool enabled)
     {
-        if (!_registrar.KeyOk(key) || !Plugin.Instance!.Configuration.ChannelEnabled)
+        if (!_registrar.KeyOk(key) || !enabled)
         {
             Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
@@ -163,12 +177,58 @@ public class TvController : ControllerBase
         }
 
         Response.StatusCode = StatusCodes.Status200OK;
-        Response.ContentType = "video/mp2t";
+        Response.ContentType = mp4 ? "video/mp4" : "video/mp2t";
         Response.Headers.CacheControl = "no-store";
         await Response.StartAsync(HttpContext.RequestAborted).ConfigureAwait(false);
 
         // Also stop when Jellyfin shuts down: an open live stream would otherwise hold up the shutdown.
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted, _lifetime.ApplicationStopping);
-        await _streamer.RunAsync(Response.Body, cts.Token).ConfigureAwait(false);
+        await _streamer.RunAsync(Response.Body, cts.Token, mp4).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Casts the monitor to a Cast device, for Home Assistant and the like (GET or POST, no sign-in, needs the access
+    /// key). device = the device's name (as on the Settings tab) or its IP address.
+    /// e.g. /StreamMonitor/tv/cast?key=...&amp;device=Living%20Room%20TV
+    /// </summary>
+    [HttpGet("cast")]
+    [HttpPost("cast")]
+    [AllowAnonymous]
+    public Task<IActionResult> Cast([FromQuery] string? key, [FromQuery] string? device, CancellationToken ct)
+        => OnDevice(key, device, async d => { await _cast.CastMonitorAsync(d.Host, d.Port, ct).ConfigureAwait(false); return new { Cast = true, Device = d.Name }; }, ct);
+
+    /// <summary>Stops casting on a device (whatever it is playing). Same parameters as cast.</summary>
+    [HttpGet("cast/stop")]
+    [HttpPost("cast/stop")]
+    [AllowAnonymous]
+    public Task<IActionResult> CastStop([FromQuery] string? key, [FromQuery] string? device, CancellationToken ct)
+        => OnDevice(key, device, async d => new { Stopped = await _cast.StopAsync(d.Host, d.Port, ct).ConfigureAwait(false), Device = d.Name }, ct);
+
+    private async Task<IActionResult> OnDevice(string? key, string? device, Func<CastDevice, Task<object>> action, CancellationToken ct)
+    {
+        if (!_registrar.KeyOk(key))
+        {
+            return Unauthorized();
+        }
+
+        if (string.IsNullOrWhiteSpace(device))
+        {
+            return BadRequest(new { Error = "Say which device: device=<name or IP address>." });
+        }
+
+        try
+        {
+            var d = await _cast.FindDeviceAsync(device, ct).ConfigureAwait(false);
+            if (d == null)
+            {
+                return NotFound(new { Error = $"No Cast device called \"{device}\" found. Use its name as shown on the Settings tab, or its IP address." });
+            }
+
+            return Ok(await action(d).ConfigureAwait(false));
+        }
+        catch (Exception ex) when (CastController.IsDeviceError(ex))
+        {
+            return StatusCode(StatusCodes.Status502BadGateway, new { Error = CastController.Describe(ex) });
+        }
     }
 }

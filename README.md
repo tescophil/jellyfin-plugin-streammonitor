@@ -57,6 +57,31 @@ silent sound track) by Jellyfin's own ffmpeg. It only runs while someone is watc
 little CPU even on a Raspberry Pi. The plugin adds the tuner and its guide to Live TV by itself; turn the channel off,
 change its number or picture size (720p or 1080p) on the Settings tab, where there is also a preview.
 
+## Cast the monitor to a TV
+
+The Settings tab's **Cast to a TV** section plays the monitor on a Google Cast device (Chromecast, Google TV, a TV with
+Cast built in). Pick the device and press **Cast**: the device plays the monitor straight from the server, so you can
+close the page. **Stop casting** turns it off.
+
+- The server finds Cast devices on its own network. If Jellyfin runs in Docker without host networking it can't see
+  them; add them by address, e.g. `Living room = 192.168.1.50`. The device must be able to reach the server's local
+  address (or the "Server address for Live TV and casting" on the Settings tab).
+- **From Home Assistant or a script**, no sign-in needed (the URLs carry the plugin's access key; the Settings tab shows
+  them ready to copy), with GET or POST:
+  - start: `http://SERVER:8096/StreamMonitor/tv/cast?key=KEY&device=Living%20Room%20TV`
+  - stop: `http://SERVER:8096/StreamMonitor/tv/cast/stop?key=KEY&device=Living%20Room%20TV`
+
+  `device` is the device's name or IP address. The monitor itself is at `/StreamMonitor/tv/live.mp4?key=KEY`, which
+  Home Assistant's `media_player.play_media` can also play directly.
+
+  For example, a Home Assistant `rest_command`:
+
+  ```yaml
+  rest_command:
+    stream_monitor_cast:
+      url: "http://192.168.1.10:8096/StreamMonitor/tv/cast?key=KEY&device=Living%20Room%20TV"
+  ```
+
 ## Stuck streams
 
 When an app crashes or loses its connection, Jellyfin can keep listing what it was playing for a while. The page
