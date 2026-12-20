@@ -140,6 +140,18 @@ public class CastService
         }
     }
 
+    /// <summary>The device the monitor was last cast to (without checking it is still showing it).</summary>
+    public CastDevice? LastCast
+    {
+        get
+        {
+            lock (_activeLock)
+            {
+                return _active;
+            }
+        }
+    }
+
     /// <summary>
     /// The device the monitor was last cast to, if it is still showing it (its media player still running). Forgets
     /// it once the device has moved on to something else or can't be reached.

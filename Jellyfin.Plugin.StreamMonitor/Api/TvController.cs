@@ -27,9 +27,11 @@ public class TvController : ControllerBase
     private readonly IHostApplicationLifetime _lifetime;
     private readonly CastService _cast;
     private readonly ILogger<TvController> _logger;
+    private readonly Services.MonitorViewers _viewers;
 
-    public TvController(ChannelRegistrar registrar, ChannelStreamer streamer, IHostApplicationLifetime lifetime, CastService cast, ILogger<TvController> logger)
+    public TvController(ChannelRegistrar registrar, ChannelStreamer streamer, IHostApplicationLifetime lifetime, CastService cast, Services.MonitorViewers viewers, ILogger<TvController> logger)
     {
+        _viewers = viewers;
         _logger = logger;
         _registrar = registrar;
         _streamer = streamer;
@@ -186,7 +188,26 @@ public class TvController : ControllerBase
 
         // Also stop when Jellyfin shuts down: an open live stream would otherwise hold up the shutdown.
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted, _lifetime.ApplicationStopping);
-        await _streamer.RunAsync(Response.Body, cts.Token, mp4).ConfigureAwait(false);
+        if (!mp4)
+        {
+            // Viewers of the Live TV channel already show up through their Jellyfin session.
+            await _streamer.RunAsync(Response.Body, cts.Token, false).ConfigureAwait(false);
+            return;
+        }
+
+        // An MP4 viewer (a Cast device, Home Assistant...) comes straight here, so list it on the monitor ourselves.
+        var address = HttpContext.Connection.RemoteIpAddress?.MapToIPv4().ToString() ?? "unknown";
+        var cast = _cast.LastCast;
+        var isCast = cast != null && cast.Host == address;
+        var viewer = _viewers.Started(address, isCast ? cast!.Name : null, isCast ? cast!.Host : null, isCast ? cast!.Port : null, ChannelStreamer.Size().H);
+        try
+        {
+            await _streamer.RunAsync(Response.Body, cts.Token, true).ConfigureAwait(false);
+        }
+        finally
+        {
+            _viewers.Stopped(viewer);
+        }
     }
 
     /// <summary>

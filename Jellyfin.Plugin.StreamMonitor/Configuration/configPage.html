@@ -453,6 +453,20 @@
                         if (!confirm('Stop recording "' + r.Title + '" now? What was recorded so far is kept.')) { return; }
                         post('StreamMonitor/StopRecording', { TimerId: r.TimerId }).then(function () { setTimeout(pollNow, 1500); }, function () { toast('Could not stop the recording.'); });
                     }));
+                } else if (r.CastHost) {
+                    // The monitor cast to a Cast device: Stop stops the cast.
+                    box.appendChild(action('pause', 'A live view: nothing to pause', '', function () { }, true));
+                    box.appendChild(action('stop', 'Stop casting to ' + r.Device, 'danger', function () {
+                        if (!confirm('Stop casting the monitor to ' + r.Device + '?')) { return; }
+                        post('StreamMonitor/Cast/Stop', { Host: r.CastHost, Port: r.CastPort || 8009 }).then(function () {
+                            castCurrent = null; setCastIcon(); setTimeout(pollNow, 1500);
+                        }, function () { toast('Could not stop casting.'); });
+                    }));
+                    box.appendChild(action('chat', 'A Cast device can\'t show messages', '', function () { }, true));
+                } else if (!r.SessionId) {
+                    box.appendChild(action('pause', 'A live view: nothing to pause', '', function () { }, true));
+                    box.appendChild(action('stop', 'Played from a link: stop it on the player', '', function () { }, true));
+                    box.appendChild(action('chat', 'Played from a link: no messages', '', function () { }, true));
                 } else {
                     var no = !r.CanControl ? 'This app does not take remote commands' : null;
                     box.appendChild(action(r.Paused ? 'play_arrow' : 'pause', no || (r.Paused ? 'Resume' : 'Pause'), '', function () { command(r, 'PlayPause'); }, !r.CanControl));

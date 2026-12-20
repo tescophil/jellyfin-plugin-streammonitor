@@ -100,5 +100,10 @@ public class StreamRecord
     /// <summary>History: played to the end (or a recording that finished on time).</summary>
     public bool Completed { get; set; }
 
+    /// <summary>The monitor cast to a Cast device: its address, so Stop can stop the cast.</summary>
+    public string? CastHost { get; set; }
+
+    public int? CastPort { get; set; }
+
     public StreamRecord Copy() => (StreamRecord)MemberwiseClone();
 }
