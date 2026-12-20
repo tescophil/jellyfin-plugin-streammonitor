@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.1.7.12",
+        "changelog": "- The Stream Monitor channel no longer reserves 8 Mbps (20 Mbps at 1080p) when Jellyfin converts it for a player.\n  Jellyfin can't measure a live channel's bitrate, so it guessed from the picture size; the plugin now caps the\n  channel at 1 Mbps (2 Mbps at 1080p) through its tuner's fallback maximum streaming bitrate. The picture is\n  unchanged: a mostly still 5 fps picture needs well under that.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.1.7/stream-monitor_1.1.7.12.zip",
+        "checksum": "de5fc696de55187420d104d705be3e86",
+        "timestamp": "2026-12-20T10:28:22Z"
+      },
+      {
+        "version": "1.1.7.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- The Stream Monitor channel no longer reserves 8 Mbps (20 Mbps at 1080p) when Jellyfin converts it for a player.\n  Jellyfin can't measure a live channel's bitrate, so it guessed from the picture size; the plugin now caps the\n  channel at 1 Mbps (2 Mbps at 1080p) through its tuner's fallback maximum streaming bitrate. The picture is\n  unchanged: a mostly still 5 fps picture needs well under that.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.1.7/stream-monitor_1.1.7.11.zip",
+        "checksum": "94cb604dfb125c5aa1dbcb93bfce4394",
+        "timestamp": "2026-12-20T10:28:22Z"
+      },
+      {
         "version": "1.1.6.12",
         "changelog": "- The Stream Monitor channel's guide entries now have a picture, so \"On Now\" and the programme details show a snapshot\n  of the monitor instead of the plain TV icon. Each hour's entry has its own picture, taken when Jellyfin first shows\n  it. Jellyfin picks this up at its next guide refresh.",
         "targetAbi": "12.0.0.0",
