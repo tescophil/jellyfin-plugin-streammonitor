@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.1.6.12",
+        "changelog": "- The Stream Monitor channel's guide entries now have a picture, so \"On Now\" and the programme details show a snapshot\n  of the monitor instead of the plain TV icon. Each hour's entry has its own picture, taken when Jellyfin first shows\n  it. Jellyfin picks this up at its next guide refresh.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.1.6/stream-monitor_1.1.6.12.zip",
+        "checksum": "0828c56e5081adc6db5ed2e298ccd9a0",
+        "timestamp": "2026-12-20T07:41:07Z"
+      },
+      {
+        "version": "1.1.6.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- The Stream Monitor channel's guide entries now have a picture, so \"On Now\" and the programme details show a snapshot\n  of the monitor instead of the plain TV icon. Each hour's entry has its own picture, taken when Jellyfin first shows\n  it. Jellyfin picks this up at its next guide refresh.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.1.6/stream-monitor_1.1.6.11.zip",
+        "checksum": "4fab02c4ed7c57354568387c869c8af4",
+        "timestamp": "2026-12-20T07:41:07Z"
+      },
+      {
         "version": "1.1.5.12",
         "changelog": "- The Stream Monitor channel's logo in Live TV (guide, channel list, home screen) is now the full Stream Monitor logo\n  with its name, instead of the cut-down icon. It is 16:9, so it shows whole in wide cards; square cards crop it to the\n  logo in the middle. Jellyfin picks up the new logo at its next guide refresh.",
         "targetAbi": "12.0.0.0",
