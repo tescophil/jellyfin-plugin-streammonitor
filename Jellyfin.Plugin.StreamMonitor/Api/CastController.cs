@@ -40,17 +40,23 @@ public class CastController : ControllerBase
         }
     }
 
+    /// <summary>The device the monitor is being cast to now, or null.</summary>
+    [HttpGet("Current")]
+    public async Task<IActionResult> Current(CancellationToken ct) => Ok(new { Device = await _cast.CurrentAsync(ct).ConfigureAwait(false) });
+
     public class DeviceRequest
     {
         public string Host { get; set; } = string.Empty;
 
         public int Port { get; set; } = 8009;
+
+        public string? Name { get; set; }
     }
 
     /// <summary>Plays the monitor on the device.</summary>
     [HttpPost("Play")]
     public Task<IActionResult> Play([FromBody] DeviceRequest req, CancellationToken ct)
-        => Run(req.Host, req.Port, async (h, p) => { await _cast.CastMonitorAsync(h, p, ct).ConfigureAwait(false); return new { Ok = true }; });
+        => Run(req.Host, req.Port, async (h, p) => { await _cast.CastMonitorAsync(h, p, req.Name, ct).ConfigureAwait(false); return new { Ok = true }; });
 
     /// <summary>Stops whatever the device is playing and closes the app on it.</summary>
     [HttpPost("Stop")]
@@ -71,12 +77,12 @@ public class CastController : ControllerBase
         catch (Exception ex) when (IsDeviceError(ex))
         {
             _logger.LogWarning(ex, "Cast to {Host} failed", host);
-            return StatusCode(502, new { Error = Describe(ex) });
+            return Conflict(new { Error = Describe(ex) });
         }
     }
 
-    internal static bool IsDeviceError(Exception ex) => ex is CastException or SocketException or IOException
-        or System.Security.Authentication.AuthenticationException or InvalidDataException;
+    /// <summary>Anything but a cancelled request or running out of memory: shown on the page rather than as a bare 500.</summary>
+    internal static bool IsDeviceError(Exception ex) => ex is not OperationCanceledException and not OutOfMemoryException;
 
     internal static string Describe(Exception ex) => ex switch
     {
@@ -84,6 +90,8 @@ public class CastController : ControllerBase
         SocketException se when se.SocketErrorCode is SocketError.ConnectionRefused => "The device refused the connection (is it a Cast device?).",
         SocketException se when se.SocketErrorCode is SocketError.TimedOut or SocketError.HostUnreachable or SocketError.NetworkUnreachable
             => "Couldn't reach the device from the server.",
-        _ => "Couldn't talk to the device: " + ex.Message
+        SocketException or IOException or System.Security.Authentication.AuthenticationException or InvalidDataException
+            => "Couldn't talk to the device: " + ex.Message,
+        _ => "Casting failed: " + ex.GetType().Name + ": " + ex.Message
     };
 }

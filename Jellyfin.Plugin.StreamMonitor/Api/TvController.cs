@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.StreamMonitor.Api;
 
@@ -25,9 +26,13 @@ public class TvController : ControllerBase
     private readonly ChannelStreamer _streamer;
     private readonly IHostApplicationLifetime _lifetime;
     private readonly CastService _cast;
+    private readonly ILogger<TvController> _logger;
+    private readonly Services.MonitorViewers _viewers;
 
-    public TvController(ChannelRegistrar registrar, ChannelStreamer streamer, IHostApplicationLifetime lifetime, CastService cast)
+    public TvController(ChannelRegistrar registrar, ChannelStreamer streamer, IHostApplicationLifetime lifetime, CastService cast, Services.MonitorViewers viewers, ILogger<TvController> logger)
     {
+        _viewers = viewers;
+        _logger = logger;
         _registrar = registrar;
         _streamer = streamer;
         _lifetime = lifetime;
@@ -183,7 +188,26 @@ public class TvController : ControllerBase
 
         // Also stop when Jellyfin shuts down: an open live stream would otherwise hold up the shutdown.
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted, _lifetime.ApplicationStopping);
-        await _streamer.RunAsync(Response.Body, cts.Token, mp4).ConfigureAwait(false);
+        if (!mp4)
+        {
+            // Viewers of the Live TV channel already show up through their Jellyfin session.
+            await _streamer.RunAsync(Response.Body, cts.Token, false).ConfigureAwait(false);
+            return;
+        }
+
+        // An MP4 viewer (a Cast device, Home Assistant...) comes straight here, so list it on the monitor ourselves.
+        var address = HttpContext.Connection.RemoteIpAddress?.MapToIPv4().ToString() ?? "unknown";
+        var cast = _cast.LastCast;
+        var isCast = cast != null && cast.Host == address;
+        var viewer = _viewers.Started(address, isCast ? cast!.Name : null, isCast ? cast!.Host : null, isCast ? cast!.Port : null, ChannelStreamer.Size().H);
+        try
+        {
+            await _streamer.RunAsync(Response.Body, cts.Token, true).ConfigureAwait(false);
+        }
+        finally
+        {
+            _viewers.Stopped(viewer);
+        }
     }
 
     /// <summary>
@@ -195,7 +219,7 @@ public class TvController : ControllerBase
     [HttpPost("cast")]
     [AllowAnonymous]
     public Task<IActionResult> Cast([FromQuery] string? key, [FromQuery] string? device, CancellationToken ct)
-        => OnDevice(key, device, async d => { await _cast.CastMonitorAsync(d.Host, d.Port, ct).ConfigureAwait(false); return new { Cast = true, Device = d.Name }; }, ct);
+        => OnDevice(key, device, async d => { await _cast.CastMonitorAsync(d.Host, d.Port, d.Name, ct).ConfigureAwait(false); return new { Cast = true, Device = d.Name }; }, ct);
 
     /// <summary>Stops casting on a device (whatever it is playing). Same parameters as cast.</summary>
     [HttpGet("cast/stop")]
@@ -228,7 +252,8 @@ public class TvController : ControllerBase
         }
         catch (Exception ex) when (CastController.IsDeviceError(ex))
         {
-            return StatusCode(StatusCodes.Status502BadGateway, new { Error = CastController.Describe(ex) });
+            _logger.LogWarning(ex, "Cast to {Device} failed", device);
+            return Conflict(new { Error = CastController.Describe(ex) });
         }
     }
 }

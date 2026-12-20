@@ -20,7 +20,9 @@ public class CastService
     private readonly Tv.ChannelRegistrar _registrar;
     private readonly ILogger<CastService> _logger;
     private readonly SemaphoreSlim _findLock = new(1, 1);
+    private readonly object _activeLock = new();
     private List<CastDevice> _found = new();
+    private CastDevice? _active;
     private DateTime _foundAt = DateTime.MinValue;
 
     public CastService(CastDiscovery discovery, Tv.ChannelRegistrar registrar, ILogger<CastService> logger)
@@ -128,9 +130,72 @@ public class CastService
         return _registrar.BaseUrl() + "/StreamMonitor/tv/live.mp4?key=" + Uri.EscapeDataString(key);
     }
 
-    /// <summary>Has the device play the Stream Monitor.</summary>
-    public Task CastMonitorAsync(string host, int port, CancellationToken ct)
-        => PlayUrlAsync(host, port, MonitorUrl(), "video/mp4", "Stream Monitor", ct);
+    /// <summary>Has the device play the Stream Monitor, and remembers it as the device being cast to.</summary>
+    public async Task CastMonitorAsync(string host, int port, string? name, CancellationToken ct)
+    {
+        await PlayUrlAsync(host, port, MonitorUrl(), "video/mp4", "Stream Monitor", ct).ConfigureAwait(false);
+        lock (_activeLock)
+        {
+            _active = new CastDevice { Id = $"{host}:{port}", Name = string.IsNullOrEmpty(name) ? host : name, Host = host, Port = port };
+        }
+    }
+
+    /// <summary>The device the monitor was last cast to (without checking it is still showing it).</summary>
+    public CastDevice? LastCast
+    {
+        get
+        {
+            lock (_activeLock)
+            {
+                return _active;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The device the monitor was last cast to, if it is still showing it (its media player still running). Forgets
+    /// it once the device has moved on to something else or can't be reached.
+    /// </summary>
+    public async Task<CastDevice?> CurrentAsync(CancellationToken ct)
+    {
+        CastDevice? d;
+        lock (_activeLock)
+        {
+            d = _active;
+        }
+
+        if (d == null)
+        {
+            return null;
+        }
+
+        bool still;
+        try
+        {
+            await using var c = await CastClient.ConnectAsync(d.Host, d.Port, ct).ConfigureAwait(false);
+            var app = await GetRunningAppAsync(c, ct).ConfigureAwait(false);
+            still = string.Equals(app?["appId"]?.ToString(), MediaReceiverId, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is CastException or System.Net.Sockets.SocketException or IOException or System.Security.Authentication.AuthenticationException or InvalidDataException)
+        {
+            still = false;
+        }
+
+        if (!still)
+        {
+            lock (_activeLock)
+            {
+                if (ReferenceEquals(_active, d))
+                {
+                    _active = null;
+                }
+            }
+
+            return null;
+        }
+
+        return d;
+    }
 
     /// <summary>Starts the Default Media Receiver on the device and has it play the given live video URL.</summary>
     public async Task PlayUrlAsync(string host, int port, string url, string contentType, string title, CancellationToken ct)
@@ -164,7 +229,10 @@ public class CastService
                     var app = (m.Json?["status"]?["applications"] as JsonArray)?
                         .OfType<JsonObject>()
                         .FirstOrDefault(a => string.Equals(a["appId"]?.ToString(), MediaReceiverId, StringComparison.OrdinalIgnoreCase));
-                    transportId = app?["transportId"]?.ToString();
+                    // Only once the player is ready to take media: a device that was idle reports the app starting
+                    // (with a transportId) before its media channel is listening, and a LOAD sent then fails.
+                    var ready = app?["namespaces"] is not JsonArray ns || ns.OfType<JsonObject>().Any(n => n["name"]?.ToString() == NsMedia);
+                    transportId = ready ? app?["transportId"]?.ToString() : null;
                     return transportId != null;
                 },
                 TimeSpan.FromSeconds(20),
@@ -181,6 +249,31 @@ public class CastService
         }
 
         await c.SendAsync(transportId, CastClient.NsConnection, new JsonObject { ["type"] = "CONNECT" }, ct).ConfigureAwait(false);
+
+        // A player that has only just started can still turn the first LOAD down; give it a few tries.
+        for (var attempt = 1; ; attempt++)
+        {
+            var failure = await LoadAsync(c, transportId, url, contentType, title, ct).ConfigureAwait(false);
+            if (failure == null)
+            {
+                break;
+            }
+
+            if (attempt >= 4)
+            {
+                throw new CastException("The device couldn't play the stream (" + failure + "). Check it can reach " + url.Split('?')[0] + ".");
+            }
+
+            _logger.LogDebug("Cast: {Host} answered the LOAD with {Failure}; trying again", host, failure);
+            await Task.Delay(TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
+        }
+
+        _logger.LogInformation("Cast: {Title} sent to {Host}:{Port}", title, host, port);
+    }
+
+    /// <summary>Sends one LOAD and waits for the answer. Returns null when it plays (or hasn't answered yet), else the failure.</summary>
+    private static async Task<string?> LoadAsync(CastClient c, string transportId, string url, string contentType, string title, CancellationToken ct)
+    {
         var loadId = c.NextRequestId();
         await c.SendAsync(transportId, NsMedia, new JsonObject
         {
@@ -198,29 +291,35 @@ public class CastService
         }, ct).ConfigureAwait(false);
 
         // The player answers the LOAD with its status once the video starts, or with LOAD_FAILED.
+        var id = loadId.ToString(System.Globalization.CultureInfo.InvariantCulture);
         try
         {
             var reply = await c.WaitForAsync(
-                m => m.Namespace == NsMedia && (m.Json?["requestId"]?.ToString() == loadId.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    || m.Type is "LOAD_FAILED" or "LOAD_CANCELLED" or "INVALID_REQUEST"),
+                m => m.Namespace == NsMedia && (m.Json?["requestId"]?.ToString() == id || m.Type is "LOAD_FAILED" or "LOAD_CANCELLED" or "INVALID_REQUEST"),
                 TimeSpan.FromSeconds(25),
                 ct).ConfigureAwait(false);
-            if (reply.Type is "LOAD_FAILED" or "LOAD_CANCELLED" or "INVALID_REQUEST")
-            {
-                throw new CastException("The device couldn't play the stream (" + reply.Type + "). Check it can reach " + url.Split('?')[0] + ".");
-            }
+            return reply.Type is "LOAD_FAILED" or "LOAD_CANCELLED" or "INVALID_REQUEST"
+                ? reply.Type + (reply.Json?["reason"] is JsonNode r ? ": " + r : string.Empty)
+                : null;
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            // No answer yet: it may still be starting. Leave it to it.
+            // No answer yet: it may still be buffering. Leave it to it.
+            return null;
         }
-
-        _logger.LogInformation("Cast: {Title} sent to {Host}:{Port}", title, host, port);
     }
 
     /// <summary>Stops whatever app the device is running (as "Stop casting" does in Google Home).</summary>
     public async Task<bool> StopAsync(string host, int port, CancellationToken ct)
     {
+        lock (_activeLock)
+        {
+            if (_active != null && _active.Host == host && _active.Port == port)
+            {
+                _active = null;
+            }
+        }
+
         await using var c = await CastClient.ConnectAsync(host, port, ct).ConfigureAwait(false);
         var app = await GetRunningAppAsync(c, ct).ConfigureAwait(false);
         var sessionId = app?["sessionId"]?.ToString();

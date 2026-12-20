@@ -52,10 +52,12 @@ public class NowService
     private readonly ISessionManager _sessions;
     private readonly StreamDescriber _describer;
     private readonly PlaybackTracker _tracker;
+    private readonly MonitorViewers _viewers;
     private readonly ILogger<NowService> _logger;
 
-    public NowService(ISessionManager sessions, StreamDescriber describer, PlaybackTracker tracker, ILogger<NowService> logger)
+    public NowService(ISessionManager sessions, StreamDescriber describer, PlaybackTracker tracker, MonitorViewers viewers, ILogger<NowService> logger)
     {
+        _viewers = viewers;
         _sessions = sessions;
         _describer = describer;
         _tracker = tracker;
@@ -83,6 +85,7 @@ public class NowService
         }
 
         rows.AddRange(_tracker.Recordings());
+        rows.AddRange(_viewers.Now());
         rows = rows.OrderBy(r => r.Start).ToList();
         var (ffmpeg, ffmpegCount) = CpuMonitor.Ffmpeg();
         return new NowSnapshot

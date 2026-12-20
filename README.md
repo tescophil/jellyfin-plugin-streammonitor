@@ -59,12 +59,12 @@ change its number or picture size (720p or 1080p) on the Settings tab, where the
 
 ## Cast the monitor to a TV
 
-The Settings tab's **Cast to a TV** section plays the monitor on a Google Cast device (Chromecast, Google TV, a TV with
-Cast built in). Pick the device and press **Cast**: the device plays the monitor straight from the server, so you can
-close the page. **Stop casting** turns it off.
+The **cast button** at the top right of Streaming now plays the monitor on a Google Cast device (Chromecast, Google TV,
+a TV with Cast built in). Click it and pick a device: the device plays the monitor straight from the server, so you can
+close the page. While casting, the button shows the device and a **Stop casting** option.
 
 - The server finds Cast devices on its own network. If Jellyfin runs in Docker without host networking it can't see
-  them; add them by address, e.g. `Living room = 192.168.1.50`. The device must be able to reach the server's local
+  them; add them by address in the Settings tab's **Cast to a TV** section, e.g. `Living room = 192.168.1.50`. The device must be able to reach the server's local
   address (or the "Server address for Live TV and casting" on the Settings tab).
 - **From Home Assistant or a script**, no sign-in needed (the URLs carry the plugin's access key; the Settings tab shows
   them ready to copy), with GET or POST:
