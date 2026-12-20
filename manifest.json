@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.1.4.12",
+        "changelog": "- Stream Monitor channel: the CPU bar now has a colour key like the dashboard page (a coloured square for Jellyfin,\n  ffmpeg and Rest of system, each with its share), and shows Rest of system too. The total CPU is shown next to the\n  bandwidth.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.1.4/stream-monitor_1.1.4.12.zip",
+        "checksum": "f210707c024e2d2ed1424bde27d3ae74",
+        "timestamp": "2026-12-20T06:54:31Z"
+      },
+      {
+        "version": "1.1.4.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- Stream Monitor channel: the CPU bar now has a colour key like the dashboard page (a coloured square for Jellyfin,\n  ffmpeg and Rest of system, each with its share), and shows Rest of system too. The total CPU is shown next to the\n  bandwidth.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.1.4/stream-monitor_1.1.4.11.zip",
+        "checksum": "70ddb4f27b3fbeea58e1d352d13951e0",
+        "timestamp": "2026-12-20T06:54:31Z"
+      },
+      {
         "version": "1.1.3.12",
         "changelog": "- Changing the Stream Monitor channel's picture size (720p / 1080p) now takes effect. Jellyfin keeps the details it\n  found the first time a Live TV channel was played (picture size, codecs, estimated bitrate) and went on describing\n  the channel at the old size. The plugin now clears Jellyfin's saved details of its channel when the size changes\n  (and once after this update), so Jellyfin checks the stream again the next time it is played. That first start\n  takes a few seconds longer.",
         "targetAbi": "12.0.0.0",
