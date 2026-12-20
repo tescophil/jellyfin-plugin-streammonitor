@@ -94,6 +94,12 @@ public class TvController : ControllerBase
                 w.WriteAttributeString("channel", ChannelId);
                 w.WriteElementString("title", ChannelName);
                 w.WriteElementString("desc", "Live view of everything streaming from this Jellyfin server: Live TV, recordings and local media, with the latest history.");
+
+                // A picture for "On Now" and the programme details: a snapshot of the monitor. Each hour has its own
+                // address, as Jellyfin fetches a programme picture once (when first shown) and keeps it.
+                w.WriteStartElement("icon");
+                w.WriteAttributeString("src", $"{BaseUrl()}/StreamMonitor/tv/snapshot.png?key={Uri.EscapeDataString(key!)}&hour={t.ToString("yyyyMMddHH", CultureInfo.InvariantCulture)}");
+                w.WriteEndElement();
                 w.WriteEndElement();
             }
 
@@ -124,6 +130,20 @@ public class TvController : ControllerBase
     {
         var c = _streamer.Draw(1280, 720);
         return File(PngWriter.Encode(c), "image/png");
+    }
+
+    /// <summary>A snapshot of the monitor as it is now, for the guide's programme pictures (Jellyfin fetches it).</summary>
+    [HttpGet("snapshot.png")]
+    [AllowAnonymous]
+    public IActionResult Snapshot([FromQuery] string? key)
+    {
+        if (!_registrar.KeyOk(key))
+        {
+            return Unauthorized();
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        return File(PngWriter.Encode(_streamer.Draw(1280, 720)), "image/png");
     }
 
     [HttpGet("live.ts")]
