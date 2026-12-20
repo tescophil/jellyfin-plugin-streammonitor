@@ -148,6 +148,13 @@ public class ChannelRegistrar : IHostedService
                 changed = true;
             }
 
+            var cap = MaxBitrate(cfg.ChannelHeight);
+            if (tuner.FallbackMaxStreamingBitrate != cap)
+            {
+                tuner.FallbackMaxStreamingBitrate = cap;
+                changed = true;
+            }
+
             var baseOfTuner = BaseOf(tuner.Url, PlaylistPath) ?? BaseUrl();
             var guideUrl = $"{baseOfTuner}{GuidePath}?key={key}";
             var oursL = listings.Where(OurListing).ToList();
@@ -195,6 +202,14 @@ public class ChannelRegistrar : IHostedService
             RefreshGuide();
         }
     }
+
+    /// <summary>
+    /// The most Jellyfin may spend on the channel when it converts it for a player. Jellyfin can't tell the bitrate
+    /// of a live stream, so it guesses from the picture width (8 Mbps at 1280 wide, 20 Mbps at 1920) and converts
+    /// at up to that. The channel is a mostly still picture at 5 frames a second and needs a fraction of it
+    /// (about 0.2 Mbps once converted); this caps it through the tuner's "fallback maximum streaming bitrate".
+    /// </summary>
+    public static int MaxBitrate(int channelHeight) => channelHeight >= 1080 ? 2_000_000 : 1_000_000;
 
     /// <summary>
     /// Jellyfin checks a Live TV stream the first time it is played and keeps what it found (picture size, codecs,
