@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.1.5.12",
+        "changelog": "- The Stream Monitor channel's logo in Live TV (guide, channel list, home screen) is now the full Stream Monitor logo\n  with its name, instead of the cut-down icon. It is 16:9, so it shows whole in wide cards; square cards crop it to the\n  logo in the middle. Jellyfin picks up the new logo at its next guide refresh.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.1.5/stream-monitor_1.1.5.12.zip",
+        "checksum": "f6fa1f43005905f081445f68f5662656",
+        "timestamp": "2026-12-20T07:23:44Z"
+      },
+      {
+        "version": "1.1.5.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- The Stream Monitor channel's logo in Live TV (guide, channel list, home screen) is now the full Stream Monitor logo\n  with its name, instead of the cut-down icon. It is 16:9, so it shows whole in wide cards; square cards crop it to the\n  logo in the middle. Jellyfin picks up the new logo at its next guide refresh.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.1.5/stream-monitor_1.1.5.11.zip",
+        "checksum": "e72ad8c0bda58b3fd512b5d781cae04b",
+        "timestamp": "2026-12-20T07:23:43Z"
+      },
+      {
         "version": "1.1.4.12",
         "changelog": "- Stream Monitor channel: the CPU bar now has a colour key like the dashboard page (a coloured square for Jellyfin,\n  ffmpeg and Rest of system, each with its share), and shows Rest of system too. The total CPU is shown next to the\n  bandwidth.",
         "targetAbi": "12.0.0.0",
