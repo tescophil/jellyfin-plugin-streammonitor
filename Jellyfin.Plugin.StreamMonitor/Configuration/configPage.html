@@ -27,6 +27,10 @@
             padding: .75em 1.1em; font-size: 1em; cursor: pointer; transition: opacity .15s; }
         #StreamMonitorPage .sm-tab:hover { opacity: .9; }
         #StreamMonitorPage .sm-tab.active { opacity: 1; border-bottom-color: var(--sm-accent); font-weight: 600; }
+        #StreamMonitorPage .sm-castrow { display: flex; align-items: flex-end; gap: .4em; }
+        #StreamMonitorPage .sm-castbtns { display: flex; flex-wrap: wrap; gap: .6em; }
+        #StreamMonitorPage .sm-castbtns button { margin: 0; }
+        #StreamMonitorPage .sm-card h3 .material-icons.cast::before { content: 'cast'; }
         #StreamMonitorPage .sm-panel { display: none; }
         #StreamMonitorPage .sm-panel.active { display: block; }
 
@@ -136,6 +140,7 @@
 
             <div class="sm-tabs" role="tablist">
                 <button type="button" class="sm-tab active" data-tab="status">Status</button>
+                <button type="button" class="sm-tab" data-tab="cast">Cast</button>
                 <button type="button" class="sm-tab" data-tab="settings">Settings</button>
             </div>
 
@@ -203,6 +208,48 @@
                         <button id="histNext" is="emby-button" type="button" class="raised"><span>Next &rsaquo;</span></button>
                     </div>
                 </div>
+            </div>
+
+            <!-- ============ Cast ============ -->
+            <div class="sm-panel" data-panel="cast">
+                <div class="sm-card">
+                    <h3><span class="material-icons cast" aria-hidden="true"></span>Cast a channel</h3>
+                    <p class="sm-sub" style="margin-top:0">Pick a channel and a Cast device (Chromecast, Google TV, a TV with Cast built in...). The server starts
+                        Jellyfin's Cast app on the device and it plays straight from the server, so nothing has to stay open here.</p>
+                    <div class="selectContainer">
+                        <label class="selectLabel" for="castChannel">Channel</label>
+                        <select id="castChannel" is="emby-select"></select>
+                    </div>
+                    <div class="sm-castrow">
+                        <div class="selectContainer" style="flex:1 1 auto;margin-bottom:0">
+                            <label class="selectLabel" for="castDevice">Cast device</label>
+                            <select id="castDevice" is="emby-select"></select>
+                        </div>
+                        <button id="btnCastFind" type="button" class="sm-act" title="Look for Cast devices again"><span class="material-icons" aria-hidden="true">refresh</span></button>
+                    </div>
+                    <div id="castDeviceState" class="sm-sub" style="margin:.5em 0 1.2em"></div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="castServer">Server address the device plays from</label>
+                        <input id="castServer" is="emby-input" type="text" placeholder="https://jellyfin.example.com" />
+                        <div class="fieldDescription">The address the Cast device uses to reach Jellyfin. It's remembered when you cast. Use the address
+                            that worked when you cast from Chrome (usually your https address).</div>
+                    </div>
+                    <div class="sm-castbtns">
+                        <button id="btnCast" is="emby-button" type="button" class="raised button-submit"><span>Cast</span></button>
+                        <button id="btnCastStop" is="emby-button" type="button" class="raised"><span>Stop casting</span></button>
+                    </div>
+                    <div id="castResult" class="sm-sub" style="margin-top:.8em"></div>
+                </div>
+                <fieldset class="verticalSection">
+                    <legend>Devices not found automatically</legend>
+                    <p class="fieldDescription" style="margin-top:0">The server finds Cast devices on its own network. If Jellyfin runs in Docker
+                        (without host networking) or on another network, it can't see them: add them here by address, one per line,
+                        for example <code>Living room = 192.168.1.50</code>.</p>
+                    <div class="inputContainer">
+                        <textarea id="castManual" is="emby-textarea" rows="3" style="width:100%;box-sizing:border-box"></textarea>
+                    </div>
+                    <button id="btnCastManual" is="emby-button" type="button" class="raised"><span>Save devices</span></button>
+                </fieldset>
             </div>
 
             <!-- ============ Settings ============ -->
@@ -385,6 +432,7 @@
                 [].forEach.call(page.querySelectorAll('.sm-panel'), function (p) { p.classList.toggle('active', p.getAttribute('data-panel') === name); });
                 try { sessionStorage.setItem('smTab', name); } catch (e) { }
                 if (name === 'settings') { loadPreview(); }
+                if (name === 'cast') { castSetup(); }
             }
             [].forEach.call(page.querySelectorAll('.sm-tab'), function (t) {
                 t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); });
@@ -654,6 +702,125 @@
                     if (parseInt(v[1], 10)) { histView.size = parseInt(v[1], 10); el('histSize').value = String(histView.size); }
                 } catch (e) { }
             }
+
+
+            // ---------- cast ----------
+            var castDevices = [], castLoaded = false;
+            function castErr(res, fallback) {
+                if (res && typeof res.json === 'function') {
+                    return res.json().then(function (j) { return (j && j.Error) || fallback; }, function () { return fallback; });
+                }
+                return Promise.resolve(fallback);
+            }
+            function castDevice() { return castDevices[parseInt(el('castDevice').value, 10)]; }
+            function renderCastDevices(selectedId) {
+                var sel = el('castDevice');
+                sel.innerHTML = '';
+                castDevices.forEach(function (d, i) {
+                    var o = document.createElement('option');
+                    o.value = String(i);
+                    o.textContent = d.Name + (d.Model ? ' (' + d.Model + ')' : '') + (d.Manual ? ' \u00b7 added by hand' : '');
+                    if (d.Id === selectedId) { o.selected = true; }
+                    sel.appendChild(o);
+                });
+                if (!castDevices.length) {
+                    var o = document.createElement('option');
+                    o.value = '';
+                    o.textContent = 'No Cast devices found';
+                    sel.appendChild(o);
+                }
+                showCastDeviceState();
+            }
+            function showCastDeviceState() {
+                var d = castDevice();
+                el('castDeviceState').textContent = d ? d.Host + (d.Port !== 8009 ? ':' + d.Port : '') + (d.Status ? ' \u00b7 now: ' + d.Status : '') : '';
+            }
+            function findCastDevices(refresh) {
+                var keep = castDevice() ? castDevice().Id : (localStorage.getItem('smCastDevice') || '');
+                el('castDeviceState').textContent = 'Looking for Cast devices...';
+                return api('StreamMonitor/Cast/Devices' + (refresh ? '?refresh=true' : '')).then(function (r) {
+                    castDevices = r.Devices || [];
+                    renderCastDevices(keep);
+                    if (!el('castServer').value) { el('castServer').value = r.ServerAddress || ApiClient.serverAddress(); }
+                    if (!castDevices.length) {
+                        el('castDeviceState').textContent = 'None found. If Jellyfin runs in Docker, add your devices by address below.';
+                    }
+                }, function () { el('castDeviceState').textContent = 'Could not look for Cast devices.'; });
+            }
+            function loadCastChannels() {
+                var keep = el('castChannel').value || localStorage.getItem('smCastChannel') || '';
+                return api('LiveTv/Channels?UserId=' + ApiClient.getCurrentUserId() + '&SortBy=SortName&EnableImages=false&EnableUserData=false').then(function (r) {
+                    var sel = el('castChannel');
+                    sel.innerHTML = '';
+                    var items = (r.Items || []).slice();
+                    // The Stream Monitor channel first.
+                    items.sort(function (a, b) { return (b.Name === 'Stream Monitor') - (a.Name === 'Stream Monitor'); });
+                    items.forEach(function (c) {
+                        var o = document.createElement('option');
+                        o.value = c.Id;
+                        o.textContent = (c.ChannelNumber ? c.ChannelNumber + '  ' : '') + c.Name;
+                        o.setAttribute('data-name', c.Name || '');
+                        o.setAttribute('data-server', c.ServerId || '');
+                        if (c.Id === keep) { o.selected = true; }
+                        sel.appendChild(o);
+                    });
+                    if (!items.length) {
+                        var o = document.createElement('option');
+                        o.value = '';
+                        o.textContent = 'No Live TV channels';
+                        sel.appendChild(o);
+                    }
+                }, function () { });
+            }
+            function castSetup() {
+                if (castLoaded) { return; }
+                castLoaded = true;
+                loadCastChannels();
+                findCastDevices(false);
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) { el('castManual').value = c.CastDevices || ''; });
+            }
+            el('castDevice').addEventListener('change', function () {
+                showCastDeviceState();
+                if (castDevice()) { try { localStorage.setItem('smCastDevice', castDevice().Id); } catch (e) { } }
+            });
+            el('castChannel').addEventListener('change', function () { try { localStorage.setItem('smCastChannel', el('castChannel').value); } catch (e) { } });
+            el('btnCastFind').addEventListener('click', function () { findCastDevices(true); });
+            el('btnCast').addEventListener('click', function () {
+                var d = castDevice(), opt = el('castChannel').selectedOptions[0];
+                if (!d || !opt || !opt.value) { el('castResult').textContent = 'Pick a channel and a device first.'; return; }
+                el('castResult').textContent = 'Starting Jellyfin on ' + d.Name + '... (this can take up to 20 seconds)';
+                el('btnCast').disabled = true;
+                post('StreamMonitor/Cast/Play', {
+                    Host: d.Host, Port: d.Port, DeviceName: d.Name,
+                    Item: { Id: opt.value, Name: opt.getAttribute('data-name'), ServerId: opt.getAttribute('data-server') || ApiClient.serverId(), Type: 'TvChannel', MediaType: 'Video' },
+                    ServerAddress: el('castServer').value.trim(), ServerId: ApiClient.serverId(), Remember: true
+                }).then(function () {
+                    el('castResult').textContent = opt.getAttribute('data-name') + ' is starting on ' + d.Name + '. You can close this page.';
+                    d.Status = 'Jellyfin';
+                    showCastDeviceState();
+                }, function (res) {
+                    castErr(res, 'Casting failed.').then(function (m) { el('castResult').textContent = m; });
+                }).then(function () { el('btnCast').disabled = false; });
+            });
+            el('btnCastStop').addEventListener('click', function () {
+                var d = castDevice();
+                if (!d) { return; }
+                post('StreamMonitor/Cast/Stop', { Host: d.Host, Port: d.Port }).then(function (res) {
+                    return res.json();
+                }).then(function (j) {
+                    el('castResult').textContent = j && j.Stopped ? 'Stopped casting to ' + d.Name + '.' : d.Name + ' wasn\'t casting anything.';
+                    d.Status = '';
+                    showCastDeviceState();
+                }, function (res) {
+                    castErr(res, 'Could not stop it.').then(function (m) { el('castResult').textContent = m; });
+                });
+            });
+            el('btnCastManual').addEventListener('click', function () {
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    c.CastDevices = el('castManual').value.trim();
+                    return ApiClient.updatePluginConfiguration(pluginId, c);
+                }).then(function () { toast('Devices saved.'); findCastDevices(false); });
+            });
 
             // ---------- settings ----------
             var numFields = ['HistoryDays', 'HistoryMax', 'MinSeconds', 'RefreshSeconds'];

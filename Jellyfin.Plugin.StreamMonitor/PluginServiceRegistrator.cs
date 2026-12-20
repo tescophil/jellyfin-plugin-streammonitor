@@ -16,6 +16,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<PlaybackTracker>());
         serviceCollection.AddSingleton<NowService>();
         serviceCollection.AddSingleton<ChannelStreamer>();
+        serviceCollection.AddSingleton<Cast.CastDiscovery>();
+        serviceCollection.AddSingleton<Cast.CastService>();
         serviceCollection.AddSingleton<ChannelRegistrar>();
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<ChannelRegistrar>());
     }

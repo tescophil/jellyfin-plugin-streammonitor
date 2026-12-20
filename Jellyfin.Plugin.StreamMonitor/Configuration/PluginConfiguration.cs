@@ -37,6 +37,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>The picture height Jellyfin last saw the channel at (to clear its cached stream details on a change).</summary>
     public int AppliedChannelHeight { get; set; }
 
+    /// <summary>Cast devices to list besides the ones found on the network: one per line, "address" or "Name = address".</summary>
+    public string CastDevices { get; set; } = string.Empty;
+
+    /// <summary>The server address Cast devices use to play from (blank = the address the dashboard is open on).</summary>
+    public string CastServerAddress { get; set; } = string.Empty;
+
     public string RegisteredTunerId { get; set; } = string.Empty;
 
     public string RegisteredListingId { get; set; } = string.Empty;

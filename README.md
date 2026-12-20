@@ -57,6 +57,20 @@ silent sound track) by Jellyfin's own ffmpeg. It only runs while someone is watc
 little CPU even on a Raspberry Pi. The plugin adds the tuner and its guide to Live TV by itself; turn the channel off,
 change its number or picture size (720p or 1080p) on the Settings tab, where there is also a preview.
 
+## Cast a channel to a TV
+
+The page's **Cast** tab plays a Live TV channel (the Stream Monitor channel or any other) on a Google Cast device
+(Chromecast, Google TV, a TV with Cast built in) without watching it yourself. Pick the channel and the device and
+press **Cast**: the server starts Jellyfin's own Cast app on the device and tells it what to play, just as the Jellyfin
+apps do when you cast from them. The device then plays straight from the server, so you can close the page.
+**Stop casting** closes the app on the device.
+
+- The server finds Cast devices on its own network. If Jellyfin runs in Docker without host networking (or the
+  devices are on another network) it can't see them; add them on the tab by address, e.g. `Living room = 192.168.1.50`.
+- **Server address the device plays from**: the address the Cast device uses to reach Jellyfin. Jellyfin's Cast app
+  usually needs your https address, the same one that works when you cast from Chrome.
+- The device signs in as the admin who pressed Cast, and the cast shows in Streaming now like any other stream.
+
 ## Stuck streams
 
 When an app crashes or loses its connection, Jellyfin can keep listing what it was playing for a while. The page
