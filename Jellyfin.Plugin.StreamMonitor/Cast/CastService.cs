@@ -222,11 +222,11 @@ public class CastService
 
                     if (m.Type is "LAUNCH_ERROR" or "INVALID_REQUEST")
                     {
-                        error = m.Json?["reason"]?.ToString() ?? m.Type;
+                        error = m.Get("reason")?.ToString() ?? m.Type;
                         return true;
                     }
 
-                    var app = (m.Json?["status"]?["applications"] as JsonArray)?
+                    var app = (m.Get("status", "applications") as JsonArray)?
                         .OfType<JsonObject>()
                         .FirstOrDefault(a => string.Equals(a["appId"]?.ToString(), MediaReceiverId, StringComparison.OrdinalIgnoreCase));
                     // Only once the player is ready to take media: a device that was idle reports the app starting
@@ -250,28 +250,63 @@ public class CastService
 
         await c.SendAsync(transportId, CastClient.NsConnection, new JsonObject { ["type"] = "CONNECT" }, ct).ConfigureAwait(false);
 
-        // A player that has only just started can still turn the first LOAD down; give it a few tries.
+        // A player that has only just started lists its media channel before it actually listens on it, and drops
+        // what arrives too early (the device then sits on its cast icon). Ask for its media status until it answers.
+        if (!await WaitForPlayerAsync(c, transportId, ct).ConfigureAwait(false))
+        {
+            _logger.LogDebug("Cast: {Host}'s player didn't answer a status request; sending the stream anyway", host);
+        }
+
+        // Then send the stream. A just-started player can still turn it down or ignore it; give it a few tries.
         for (var attempt = 1; ; attempt++)
         {
-            var failure = await LoadAsync(c, transportId, url, contentType, title, ct).ConfigureAwait(false);
-            if (failure == null)
+            var result = await LoadAsync(c, transportId, url, contentType, title, ct).ConfigureAwait(false);
+            if (result == null)
             {
                 break;
             }
 
-            if (attempt >= 4)
+            if (attempt >= (result == NoAnswer ? 2 : 4))
             {
-                throw new CastException("The device couldn't play the stream (" + failure + "). Check it can reach " + url.Split('?')[0] + ".");
+                throw new CastException(result == NoAnswer
+                    ? "The device started its player but didn't respond to the stream. Try again, or check it can reach " + url.Split('?')[0] + "."
+                    : "The device couldn't play the stream (" + result + "). Check it can reach " + url.Split('?')[0] + ".");
             }
 
-            _logger.LogDebug("Cast: {Host} answered the LOAD with {Failure}; trying again", host, failure);
-            await Task.Delay(TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
+            _logger.LogDebug("Cast: {Host} answered the LOAD with {Result}; trying again", host, result);
+            await Task.Delay(TimeSpan.FromSeconds(result == NoAnswer ? 0.5 : 2), ct).ConfigureAwait(false);
         }
 
         _logger.LogInformation("Cast: {Title} sent to {Host}:{Port}", title, host, port);
     }
 
-    /// <summary>Sends one LOAD and waits for the answer. Returns null when it plays (or hasn't answered yet), else the failure.</summary>
+    private const string NoAnswer = "no answer";
+
+    /// <summary>Asks the player for its media status until it answers (up to 15 seconds). True once it does.</summary>
+    private static async Task<bool> WaitForPlayerAsync(CastClient c, string transportId, CancellationToken ct)
+    {
+        var until = DateTime.UtcNow.AddSeconds(15);
+        while (DateTime.UtcNow < until)
+        {
+            await c.SendAsync(transportId, NsMedia, new JsonObject { ["type"] = "GET_STATUS", ["requestId"] = c.NextRequestId() }, ct).ConfigureAwait(false);
+            try
+            {
+                await c.WaitForAsync(m => m.Namespace == NsMedia && m.Source == transportId, TimeSpan.FromSeconds(1.5), ct).ConfigureAwait(false);
+                return true;
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                // Not listening yet: ask again.
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Sends one LOAD and waits for the answer. Returns null when it plays (or is busy loading), NoAnswer when the
+    /// player ignored it, or the failure it reported.
+    /// </summary>
     private static async Task<string?> LoadAsync(CastClient c, string transportId, string url, string contentType, string title, CancellationToken ct)
     {
         var loadId = c.NextRequestId();
@@ -290,22 +325,38 @@ public class CastService
             }
         }, ct).ConfigureAwait(false);
 
-        // The player answers the LOAD with its status once the video starts, or with LOAD_FAILED.
+        // The player answers the LOAD with its status once the video starts, or with LOAD_FAILED. Any media status
+        // from it on the way shows it took the LOAD and is busy loading.
         var id = loadId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var heard = false;
         try
         {
             var reply = await c.WaitForAsync(
-                m => m.Namespace == NsMedia && (m.Json?["requestId"]?.ToString() == id || m.Type is "LOAD_FAILED" or "LOAD_CANCELLED" or "INVALID_REQUEST"),
-                TimeSpan.FromSeconds(25),
+                m =>
+                {
+                    if (m.Namespace != NsMedia || m.Source != transportId)
+                    {
+                        return false;
+                    }
+
+                    if (m.Get("requestId")?.ToString() == id || m.Type is "LOAD_FAILED" or "LOAD_CANCELLED" or "INVALID_REQUEST")
+                    {
+                        return true;
+                    }
+
+                    // A status naming our stream: it took the LOAD.
+                    heard |= m.Payload.Contains(url.Split('?')[0], StringComparison.Ordinal);
+                    return false;
+                },
+                TimeSpan.FromSeconds(12),
                 ct).ConfigureAwait(false);
             return reply.Type is "LOAD_FAILED" or "LOAD_CANCELLED" or "INVALID_REQUEST"
-                ? reply.Type + (reply.Json?["reason"] is JsonNode r ? ": " + r : string.Empty)
+                ? reply.Type + (reply.Get("reason") is JsonNode r ? ": " + r : string.Empty)
                 : null;
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            // No answer yet: it may still be buffering. Leave it to it.
-            return null;
+            return heard ? null : NoAnswer;
         }
     }
 
@@ -374,7 +425,7 @@ public class CastService
         }
 
         // The idle screen (Backdrop) counts as nothing running.
-        return (status.Json?["status"]?["applications"] as JsonArray)?
+        return (status.Get("status", "applications") as JsonArray)?
             .OfType<JsonObject>()
             .FirstOrDefault(a => a["isIdleScreen"]?.ToString() != "true" && a["appId"]?.ToString() != "E8C28D3C");
     }

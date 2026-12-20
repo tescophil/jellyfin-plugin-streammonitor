@@ -273,5 +273,21 @@ public sealed class CastMessage
         }
     }
 
-    public string? Type => Json is JsonObject o && o["type"] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+    public string? Type => Get("type") is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+
+    /// <summary>
+    /// A field of the payload by path, or null when any step is missing or not an object. Devices send the same
+    /// field name with different shapes (RECEIVER_STATUS has a "status" object, LAUNCH_STATUS a "status" string,
+    /// MEDIA_STATUS a "status" array), so never index the JSON directly.
+    /// </summary>
+    public JsonNode? Get(params string[] path)
+    {
+        var node = Json;
+        foreach (var key in path)
+        {
+            node = node is JsonObject o ? o[key] : null;
+        }
+
+        return node;
+    }
 }
