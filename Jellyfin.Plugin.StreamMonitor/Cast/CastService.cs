@@ -20,7 +20,9 @@ public class CastService
     private readonly Tv.ChannelRegistrar _registrar;
     private readonly ILogger<CastService> _logger;
     private readonly SemaphoreSlim _findLock = new(1, 1);
+    private readonly object _activeLock = new();
     private List<CastDevice> _found = new();
+    private CastDevice? _active;
     private DateTime _foundAt = DateTime.MinValue;
 
     public CastService(CastDiscovery discovery, Tv.ChannelRegistrar registrar, ILogger<CastService> logger)
@@ -128,9 +130,60 @@ public class CastService
         return _registrar.BaseUrl() + "/StreamMonitor/tv/live.mp4?key=" + Uri.EscapeDataString(key);
     }
 
-    /// <summary>Has the device play the Stream Monitor.</summary>
-    public Task CastMonitorAsync(string host, int port, CancellationToken ct)
-        => PlayUrlAsync(host, port, MonitorUrl(), "video/mp4", "Stream Monitor", ct);
+    /// <summary>Has the device play the Stream Monitor, and remembers it as the device being cast to.</summary>
+    public async Task CastMonitorAsync(string host, int port, string? name, CancellationToken ct)
+    {
+        await PlayUrlAsync(host, port, MonitorUrl(), "video/mp4", "Stream Monitor", ct).ConfigureAwait(false);
+        lock (_activeLock)
+        {
+            _active = new CastDevice { Id = $"{host}:{port}", Name = string.IsNullOrEmpty(name) ? host : name, Host = host, Port = port };
+        }
+    }
+
+    /// <summary>
+    /// The device the monitor was last cast to, if it is still showing it (its media player still running). Forgets
+    /// it once the device has moved on to something else or can't be reached.
+    /// </summary>
+    public async Task<CastDevice?> CurrentAsync(CancellationToken ct)
+    {
+        CastDevice? d;
+        lock (_activeLock)
+        {
+            d = _active;
+        }
+
+        if (d == null)
+        {
+            return null;
+        }
+
+        bool still;
+        try
+        {
+            await using var c = await CastClient.ConnectAsync(d.Host, d.Port, ct).ConfigureAwait(false);
+            var app = await GetRunningAppAsync(c, ct).ConfigureAwait(false);
+            still = string.Equals(app?["appId"]?.ToString(), MediaReceiverId, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is CastException or System.Net.Sockets.SocketException or IOException or System.Security.Authentication.AuthenticationException or InvalidDataException)
+        {
+            still = false;
+        }
+
+        if (!still)
+        {
+            lock (_activeLock)
+            {
+                if (ReferenceEquals(_active, d))
+                {
+                    _active = null;
+                }
+            }
+
+            return null;
+        }
+
+        return d;
+    }
 
     /// <summary>Starts the Default Media Receiver on the device and has it play the given live video URL.</summary>
     public async Task PlayUrlAsync(string host, int port, string url, string contentType, string title, CancellationToken ct)
@@ -247,6 +300,14 @@ public class CastService
     /// <summary>Stops whatever app the device is running (as "Stop casting" does in Google Home).</summary>
     public async Task<bool> StopAsync(string host, int port, CancellationToken ct)
     {
+        lock (_activeLock)
+        {
+            if (_active != null && _active.Host == host && _active.Port == port)
+            {
+                _active = null;
+            }
+        }
+
         await using var c = await CastClient.ConnectAsync(host, port, ct).ConfigureAwait(false);
         var app = await GetRunningAppAsync(c, ct).ConfigureAwait(false);
         var sessionId = app?["sessionId"]?.ToString();

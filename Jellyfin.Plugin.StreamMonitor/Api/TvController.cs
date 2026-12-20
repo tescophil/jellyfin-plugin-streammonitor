@@ -198,7 +198,7 @@ public class TvController : ControllerBase
     [HttpPost("cast")]
     [AllowAnonymous]
     public Task<IActionResult> Cast([FromQuery] string? key, [FromQuery] string? device, CancellationToken ct)
-        => OnDevice(key, device, async d => { await _cast.CastMonitorAsync(d.Host, d.Port, ct).ConfigureAwait(false); return new { Cast = true, Device = d.Name }; }, ct);
+        => OnDevice(key, device, async d => { await _cast.CastMonitorAsync(d.Host, d.Port, d.Name, ct).ConfigureAwait(false); return new { Cast = true, Device = d.Name }; }, ct);
 
     /// <summary>Stops casting on a device (whatever it is playing). Same parameters as cast.</summary>
     [HttpGet("cast/stop")]

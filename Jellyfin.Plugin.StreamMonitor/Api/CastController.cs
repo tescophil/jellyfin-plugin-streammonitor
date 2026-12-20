@@ -40,17 +40,23 @@ public class CastController : ControllerBase
         }
     }
 
+    /// <summary>The device the monitor is being cast to now, or null.</summary>
+    [HttpGet("Current")]
+    public async Task<IActionResult> Current(CancellationToken ct) => Ok(new { Device = await _cast.CurrentAsync(ct).ConfigureAwait(false) });
+
     public class DeviceRequest
     {
         public string Host { get; set; } = string.Empty;
 
         public int Port { get; set; } = 8009;
+
+        public string? Name { get; set; }
     }
 
     /// <summary>Plays the monitor on the device.</summary>
     [HttpPost("Play")]
     public Task<IActionResult> Play([FromBody] DeviceRequest req, CancellationToken ct)
-        => Run(req.Host, req.Port, async (h, p) => { await _cast.CastMonitorAsync(h, p, ct).ConfigureAwait(false); return new { Ok = true }; });
+        => Run(req.Host, req.Port, async (h, p) => { await _cast.CastMonitorAsync(h, p, req.Name, ct).ConfigureAwait(false); return new { Ok = true }; });
 
     /// <summary>Stops whatever the device is playing and closes the app on it.</summary>
     [HttpPost("Stop")]

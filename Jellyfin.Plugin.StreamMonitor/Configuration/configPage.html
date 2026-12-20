@@ -27,9 +27,21 @@
             padding: .75em 1.1em; font-size: 1em; cursor: pointer; transition: opacity .15s; }
         #StreamMonitorPage .sm-tab:hover { opacity: .9; }
         #StreamMonitorPage .sm-tab.active { opacity: 1; border-bottom-color: var(--sm-accent); font-weight: 600; }
-        #StreamMonitorPage .sm-castrow { display: flex; align-items: flex-end; gap: .4em; }
-        #StreamMonitorPage .sm-castbtns { display: flex; flex-wrap: wrap; gap: .6em; }
-        #StreamMonitorPage .sm-castbtns button { margin: 0; }
+        #StreamMonitorPage .sm-castwrap { margin-left: auto; position: relative; font-weight: normal; }
+        #StreamMonitorPage .sm-card h3 .sm-castwrap .material-icons { color: inherit; font-size: 1.35em; }
+        #StreamMonitorPage .sm-card h3 .sm-castwrap .casting .material-icons { color: var(--sm-accent); }
+        #StreamMonitorPage .sm-castmenu { position: absolute; right: 0; top: 2.4em; z-index: 10; min-width: 18em; max-width: 26em; padding: .4em 0;
+            background: #202020; color: #eee; border: 1px solid var(--sm-line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.45); font-size: .95em; }
+        #StreamMonitorPage .sm-castmenu .hd { padding: .35em 1em .45em; opacity: .7; font-size: .9em; }
+        #StreamMonitorPage .sm-castmenu .msg { padding: .45em 1em; opacity: .85; white-space: normal; }
+        #StreamMonitorPage .sm-castmenu .msg.bad { color: #ff8a80; opacity: 1; }
+        #StreamMonitorPage .sm-castmenu button { display: flex; align-items: center; gap: .6em; width: 100%; background: none; border: 0; color: inherit;
+            font: inherit; text-align: left; padding: .5em 1em; cursor: pointer; }
+        #StreamMonitorPage .sm-castmenu button:hover:not(:disabled) { background: rgba(128,128,128,.2); }
+        #StreamMonitorPage .sm-castmenu button:disabled { opacity: .5; cursor: default; }
+        #StreamMonitorPage .sm-castmenu button .material-icons { font-size: 1.2em; opacity: .8; }
+        #StreamMonitorPage .sm-castmenu .sub { opacity: .6; font-size: .85em; margin-left: auto; padding-left: 1em; white-space: nowrap; }
+        #StreamMonitorPage .sm-castmenu hr { border: 0; border-top: 1px solid var(--sm-line); margin: .3em 0; }
         #StreamMonitorPage .sm-urls div { display: flex; gap: .7em; align-items: baseline; margin: .25em 0; }
         #StreamMonitorPage .sm-urls .sm-sub { flex: 0 0 3.5em; }
         #StreamMonitorPage .sm-urls code { word-break: break-all; user-select: all; font-size: .85em; }
@@ -156,7 +168,11 @@
                 </div>
 
                 <div id="nowCard" class="sm-card">
-                    <h3><span class="material-icons sensors" aria-hidden="true"></span><span id="nowTitle">Streaming now</span> <span id="nowFilterText" class="sm-sub"></span></h3>
+                    <h3><span class="material-icons sensors" aria-hidden="true"></span><span id="nowTitle">Streaming now</span> <span id="nowFilterText" class="sm-sub"></span>
+                        <span class="sm-castwrap">
+                            <button id="btnCastMenu" type="button" class="sm-act" title="Cast this monitor to a TV" aria-haspopup="true" aria-expanded="false"><span id="castIcon" class="material-icons" aria-hidden="true">cast</span></button>
+                            <div id="castMenu" class="sm-castmenu" role="menu" hidden></div>
+                        </span></h3>
                     <div class="sm-tablescroll"><table id="nowTable" class="sm-plain">
                         <thead><tr><th></th><th>Title</th><th>Type</th><th>Status</th><th>Duration</th><th>Progress</th><th>User</th><th>Device</th><th>Playback</th><th></th></tr></thead>
                         <tbody id="nowRows"></tbody>
@@ -270,22 +286,10 @@
                     </fieldset>
                     <fieldset class="verticalSection">
                         <legend>Cast to a TV</legend>
-                        <p class="fieldDescription" style="margin-top:0">Plays this monitor on a Google Cast device (Chromecast, Google TV, a TV with
-                            Cast built in). The device plays it straight from the server, so nothing has to stay open here.</p>
-                        <div class="sm-castrow">
-                            <div class="selectContainer" style="flex:1 1 auto;margin-bottom:0">
-                                <label class="selectLabel" for="castDevice">Cast device</label>
-                                <select id="castDevice" is="emby-select"></select>
-                            </div>
-                            <button id="btnCastFind" type="button" class="sm-act" title="Look for Cast devices again"><span class="material-icons" aria-hidden="true">refresh</span></button>
-                        </div>
-                        <div id="castDeviceState" class="sm-sub" style="margin:.5em 0 1em"></div>
-                        <div class="sm-castbtns">
-                            <button id="btnCast" is="emby-button" type="button" class="raised"><span>Cast</span></button>
-                            <button id="btnCastStop" is="emby-button" type="button" class="raised"><span>Stop casting</span></button>
-                        </div>
-                        <div id="castResult" class="sm-sub" style="margin-top:.8em"></div>
-                        <div class="inputContainer" style="margin-top:1.2em">
+                        <p class="fieldDescription" style="margin-top:0">Cast this monitor to a Google Cast device (Chromecast, Google TV, a TV with
+                            Cast built in) with the cast button at the top right of Streaming now. The device plays it straight from the server,
+                            so nothing has to stay open here.</p>
+                        <div class="inputContainer">
                             <label class="inputLabel inputLabelUnfocused" for="CastDevices">Devices not found automatically</label>
                             <textarea id="CastDevices" is="emby-textarea" rows="2" style="width:100%;box-sizing:border-box"></textarea>
                             <div class="fieldDescription">One per line, e.g. <code>Living room = 192.168.1.50</code>. Needed when Jellyfin runs in Docker
@@ -696,7 +700,9 @@
 
 
             // ---------- cast ----------
-            var castDevices = [], castLoaded = false;
+            // The cast button at the top right of Streaming now: a list of devices to start casting to, or, while
+            // casting, the device and a Stop option. The server remembers which device it cast to.
+            var castDevices = null, castCurrent = null, castBusy = '', castMsg = null, castLoaded = false;
             function castErr(res, fallback) {
                 if (res && typeof res.json === 'function') {
                     var withStatus = fallback + (res.status ? ' (HTTP ' + res.status + ')' : '');
@@ -704,56 +710,114 @@
                 }
                 return Promise.resolve(fallback);
             }
-            function castDevice() { return castDevices[parseInt(el('castDevice').value, 10)]; }
-            function showCastDeviceState() {
-                var d = castDevice();
-                el('castDeviceState').textContent = d ? d.Host + (d.Port !== 8009 ? ':' + d.Port : '') + (d.Status ? ' \u00b7 now: ' + d.Status : ' \u00b7 idle') : '';
-                showCastUrls();
+            function castMenuOpen() { return !el('castMenu').hidden; }
+            function setCastIcon() {
+                var b = el('btnCastMenu');
+                b.classList.toggle('casting', !!castCurrent);
+                el('castIcon').textContent = castCurrent ? 'cast_connected' : 'cast';
+                b.title = castCurrent ? 'Casting to ' + castCurrent.Name : 'Cast this monitor to a TV';
             }
-            function castStatus() {
-                var d = castDevice();
-                if (!d) { return; }
-                api('StreamMonitor/Cast/Status?host=' + encodeURIComponent(d.Host) + '&port=' + d.Port).then(function (r) {
-                    if (r.Error) { if (castDevice() === d) { el('castDeviceState').textContent = d.Host + ' \u00b7 ' + r.Error; } return; }
-                    d.Status = r.Status || '';
-                    if (castDevice() === d) { showCastDeviceState(); }
-                }, function () { });
+            function menuItem(menu, iconName, text, sub, fn, disabled) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.setAttribute('role', 'menuitem');
+                b.disabled = !!disabled;
+                var i = document.createElement('span'); i.className = 'material-icons'; i.setAttribute('aria-hidden', 'true'); i.textContent = iconName; b.appendChild(i);
+                var t = document.createElement('span'); t.textContent = text; b.appendChild(t);
+                if (sub) { var x = document.createElement('span'); x.className = 'sub'; x.textContent = sub; b.appendChild(x); }
+                b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
+                menu.appendChild(b);
             }
-            function renderCastDevices(selectedId) {
-                var sel = el('castDevice');
-                sel.innerHTML = '';
-                castDevices.forEach(function (d, i) {
-                    var o = document.createElement('option');
-                    o.value = String(i);
-                    o.textContent = d.Name + (d.Model ? ' (' + d.Model + ')' : '') + (d.Manual ? ' \u00b7 added by hand' : '');
-                    if (d.Id === selectedId) { o.selected = true; }
-                    sel.appendChild(o);
-                });
-                if (!castDevices.length) {
-                    var o = document.createElement('option');
-                    o.value = '';
-                    o.textContent = 'No Cast devices found';
-                    sel.appendChild(o);
+            function menuText(menu, cls, text) {
+                var d = document.createElement('div'); d.className = cls; d.textContent = text; menu.appendChild(d);
+            }
+            function renderCastMenu() {
+                var menu = el('castMenu');
+                menu.innerHTML = '';
+                if (castCurrent) {
+                    menuText(menu, 'hd', 'Casting to');
+                    menuItem(menu, 'tv', castCurrent.Name, castCurrent.Host, function () { }, true);
+                    menu.appendChild(document.createElement('hr'));
+                    menuItem(menu, 'stop', castBusy === 'stop' ? 'Stopping...' : 'Stop casting', '', castStop, !!castBusy);
+                } else {
+                    menuText(menu, 'hd', 'Cast this monitor to');
+                    if (castDevices === null) {
+                        menuText(menu, 'msg', 'Looking for Cast devices...');
+                    } else if (!castDevices.length) {
+                        menuText(menu, 'msg', 'No Cast devices found. If Jellyfin runs in Docker, add them by address on the Settings tab.');
+                    }
+                    (castDevices || []).forEach(function (d) {
+                        var starting = castBusy === d.Id;
+                        menuItem(menu, 'tv', starting ? 'Starting on ' + d.Name + '...' : d.Name, d.Model || (d.Manual ? 'added by hand' : ''), function () { castStart(d); }, !!castBusy);
+                    });
+                    if (castDevices !== null) {
+                        menu.appendChild(document.createElement('hr'));
+                        menuItem(menu, 'refresh', 'Look again', '', function () { castDevices = null; renderCastMenu(); findCastDevices(true); }, !!castBusy);
+                    }
                 }
-                showCastDeviceState();
-                castStatus();
+                if (castMsg) { menuText(menu, 'msg' + (castMsg.bad ? ' bad' : ''), castMsg.text); }
             }
             function findCastDevices(refresh) {
-                var keep = castDevice() ? castDevice().Id : (localStorage.getItem('smCastDevice') || '');
-                el('castDeviceState').textContent = 'Looking for Cast devices...';
                 return api('StreamMonitor/Cast/Devices' + (refresh ? '?refresh=true' : '')).then(function (r) {
                     castDevices = r.Devices || [];
-                    renderCastDevices(keep);
-                    if (!castDevices.length) {
-                        el('castDeviceState').textContent = 'None found. If Jellyfin runs in Docker, add your devices by address below.';
-                    }
-                }, function () { el('castDeviceState').textContent = 'Could not look for Cast devices.'; });
+                    renderCastMenu();
+                    showCastUrls();
+                }, function () { castDevices = []; castMsg = { text: 'Could not look for Cast devices.', bad: true }; renderCastMenu(); });
             }
+            function loadCastCurrent() {
+                return api('StreamMonitor/Cast/Current').then(function (r) {
+                    castCurrent = r.Device || null;
+                    setCastIcon();
+                    if (castMenuOpen()) { renderCastMenu(); }
+                }, function () { });
+            }
+            function castStart(d) {
+                castBusy = d.Id;
+                castMsg = null;
+                renderCastMenu();
+                post('StreamMonitor/Cast/Play', { Host: d.Host, Port: d.Port, Name: d.Name }).then(function () {
+                    castCurrent = { Name: d.Name, Host: d.Host, Port: d.Port };
+                    castMsg = { text: 'The monitor is playing on ' + d.Name + '. You can close this page.' };
+                }, function (res) {
+                    return castErr(res, 'Casting failed.').then(function (m) { castMsg = { text: m, bad: true }; });
+                }).then(function () { castBusy = ''; setCastIcon(); renderCastMenu(); });
+            }
+            function castStop() {
+                var d = castCurrent;
+                castBusy = 'stop';
+                castMsg = null;
+                renderCastMenu();
+                post('StreamMonitor/Cast/Stop', { Host: d.Host, Port: d.Port }).then(function () {
+                    castCurrent = null;
+                    castMsg = { text: 'Stopped casting to ' + d.Name + '.' };
+                }, function (res) {
+                    return castErr(res, 'Could not stop it.').then(function (m) { castMsg = { text: m, bad: true }; });
+                }).then(function () { castBusy = ''; setCastIcon(); renderCastMenu(); });
+            }
+            function closeCastMenu() {
+                el('castMenu').hidden = true;
+                el('btnCastMenu').setAttribute('aria-expanded', 'false');
+            }
+            el('btnCastMenu').addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (castMenuOpen()) { closeCastMenu(); return; }
+                if (!castBusy) { castMsg = null; }
+                el('castMenu').hidden = false;
+                el('btnCastMenu').setAttribute('aria-expanded', 'true');
+                renderCastMenu();
+                loadCastCurrent();
+                if (castDevices === null || !castDevices.length) { findCastDevices(false); }
+            });
+            el('castMenu').addEventListener('click', function (e) { e.stopPropagation(); });
+            document.addEventListener('click', function () { if (castMenuOpen()) { closeCastMenu(); } });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && castMenuOpen()) { closeCastMenu(); } });
+
+            // Settings tab: the URLs for Home Assistant and scripts.
             var castKey = '', castBase = '';
             function showCastUrls() {
                 if (!castKey) { return; }
-                var d = castDevice();
-                var q = '?key=' + encodeURIComponent(castKey) + '&device=' + encodeURIComponent(d ? d.Name : 'Living Room TV');
+                var name = castCurrent ? castCurrent.Name : (castDevices && castDevices.length ? castDevices[0].Name : 'Living Room TV');
+                var q = '?key=' + encodeURIComponent(castKey) + '&device=' + encodeURIComponent(name);
                 el('castUrl').textContent = castBase + '/StreamMonitor/tv/cast' + q;
                 el('castStopUrl').textContent = castBase + '/StreamMonitor/tv/cast/stop' + q;
                 el('castStreamUrl').textContent = castBase + '/StreamMonitor/tv/live.mp4?key=' + encodeURIComponent(castKey);
@@ -761,41 +825,8 @@
             function castSetup() {
                 if (castLoaded) { return; }
                 castLoaded = true;
-                findCastDevices(false);
+                if (castDevices === null) { findCastDevices(false); }
             }
-            el('castDevice').addEventListener('change', function () {
-                if (castDevice()) { try { localStorage.setItem('smCastDevice', castDevice().Id); } catch (e) { } }
-                showCastDeviceState();
-                castStatus();
-            });
-            el('btnCastFind').addEventListener('click', function () { findCastDevices(true); });
-            el('btnCast').addEventListener('click', function () {
-                var d = castDevice();
-                if (!d) { el('castResult').textContent = 'Pick a device first.'; return; }
-                el('castResult').textContent = 'Starting on ' + d.Name + '... (this can take up to 20 seconds)';
-                el('btnCast').disabled = true;
-                post('StreamMonitor/Cast/Play', { Host: d.Host, Port: d.Port }).then(function () {
-                    el('castResult').textContent = 'The monitor is playing on ' + d.Name + '. You can close this page.';
-                    d.Status = 'Default Media Receiver';
-                    showCastDeviceState();
-                    setTimeout(castStatus, 3000);
-                }, function (res) {
-                    castErr(res, 'Casting failed.').then(function (m) { el('castResult').textContent = m; });
-                }).then(function () { el('btnCast').disabled = false; });
-            });
-            el('btnCastStop').addEventListener('click', function () {
-                var d = castDevice();
-                if (!d) { return; }
-                post('StreamMonitor/Cast/Stop', { Host: d.Host, Port: d.Port }).then(function (res) {
-                    return res.json();
-                }).then(function (j) {
-                    el('castResult').textContent = j && j.Stopped ? 'Stopped casting to ' + d.Name + '.' : d.Name + ' wasn\'t casting anything.';
-                    d.Status = '';
-                    showCastDeviceState();
-                }, function (res) {
-                    castErr(res, 'Could not stop it.').then(function (m) { el('castResult').textContent = m; });
-                });
-            });
 
             // ---------- settings ----------
             var numFields = ['HistoryDays', 'HistoryMax', 'MinSeconds', 'RefreshSeconds'];
@@ -844,7 +875,7 @@
                     ApiClient.updatePluginConfiguration(pluginId, c).then(function (result) {
                         Dashboard.processPluginConfigurationUpdateResult(result);
                         restartNow();
-                        if (castLoaded) { findCastDevices(false); }
+                        if (castLoaded) { castDevices = null; findCastDevices(false); }
                     });
                 });
                 return false;
@@ -863,6 +894,7 @@
                 loadConfig();
                 startNow();
                 loadHistory();
+                loadCastCurrent();
                 if (!histTimer) { histTimer = setInterval(loadHistory, 30000); }
             });
             page.addEventListener('pagehide', function () {
