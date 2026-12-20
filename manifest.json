@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.2.2.12",
+        "changelog": "- Casting: fixes the first cast to an idle device failing with \"The node must be of type 'JsonObject'\". Newer Cast\n  firmware sends an extra launch message the plugin didn't expect. The plugin also now checks the device's player is\n  listening before sending it the monitor, so the device no longer sits on its cast icon.\n- The cast menu shows the result (or error) at the top, and scrolls when you have a long list of devices.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.2.2/stream-monitor_1.2.2.12.zip",
+        "checksum": "9ca6d7b0fcccdeecce4460f330fb0f62",
+        "timestamp": "2026-12-20T12:00:30Z"
+      },
+      {
+        "version": "1.2.2.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- Casting: fixes the first cast to an idle device failing with \"The node must be of type 'JsonObject'\". Newer Cast\n  firmware sends an extra launch message the plugin didn't expect. The plugin also now checks the device's player is\n  listening before sending it the monitor, so the device no longer sits on its cast icon.\n- The cast menu shows the result (or error) at the top, and scrolls when you have a long list of devices.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.2.2/stream-monitor_1.2.2.11.zip",
+        "checksum": "a1f0eca6b1b6fa7218dc46cd2d46a7eb",
+        "timestamp": "2026-12-20T12:00:30Z"
+      },
+      {
         "version": "1.2.1.12",
         "changelog": "- Casting: the first press of Cast no longer fails when the Cast device is idle. The plugin now waits until the\n  device's media player is ready before sending it the monitor, and tries again if a just-started player turns the\n  first request down.\n- Casting errors now show the real reason on the page (they were hidden behind \"Casting failed\" when Jellyfin is\n  behind a reverse proxy), and are written to Jellyfin's log.\n- Casting moved to a **cast button at the top right of Streaming now**. Click it for a list of your Cast devices\n  and pick one to start casting. While casting, the button shows which device it's on and a Stop option. The\n  Settings tab keeps the devices added by address and the Home Assistant URLs.\n- The monitor cast to a TV now shows up on the monitor itself: a \"Stream Monitor\" line under Streaming now (user\n  Cast, the TV's name as the device; its Stop button stops the cast), on the TV picture, and in the history when it\n  ends. Players using the MP4 link directly (e.g. Home Assistant) are listed too.",
         "targetAbi": "12.0.0.0",
