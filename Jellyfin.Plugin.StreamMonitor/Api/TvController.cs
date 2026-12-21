@@ -103,10 +103,10 @@ public class TvController : ControllerBase
                 w.WriteElementString("title", ChannelName);
                 w.WriteElementString("desc", "Live view of everything streaming from this Jellyfin server: Live TV, recordings and local media, with the latest history.");
 
-                // A picture for "On Now" and the programme details: a snapshot of the monitor. Each hour has its own
-                // address, as Jellyfin fetches a programme picture once (when first shown) and keeps it.
+                // The cover for "On Now" and the programme details. The ?v= changes with the picture, as Jellyfin only
+                // fetches a programme picture again when its address changes.
                 w.WriteStartElement("icon");
-                w.WriteAttributeString("src", $"{BaseUrl()}/StreamMonitor/tv/snapshot.png?key={Uri.EscapeDataString(key!)}&hour={t.ToString("yyyyMMddHH", CultureInfo.InvariantCulture)}");
+                w.WriteAttributeString("src", BaseUrl() + "/StreamMonitor/tv/cover.png?v=1");
                 w.WriteEndElement();
                 w.WriteEndElement();
             }
@@ -118,16 +118,27 @@ public class TvController : ControllerBase
     }
 
     /// <summary>
-    /// The channel logo: the full Stream Monitor logo on a transparent background, 16:9 with the name, so it shows whole in wide cards and the
-    /// guide; square cards crop it to the centre, where the logo is. The ?v= in its address changes with the picture,
+    /// The channel logo: the full Stream Monitor logo on a transparent background, 16:9 with the name, so it shows
+    /// whole in wide cards and the guide; square cards crop it to the centre, where the logo is. The ?v= in its address changes with the picture,
     /// as Jellyfin only fetches a channel logo again when its address changes.
     /// </summary>
     [HttpGet("logo.png")]
     [AllowAnonymous]
-    public IActionResult Logo()
+    public IActionResult Logo() => Picture("logo.png");
+
+    /// <summary>
+    /// The programme cover: the logo centred on a plain dark grey 16:9 card, with the same border as other channels'
+    /// covers. Also answers at snapshot.png, the cover's address up to 1.2.3, for guide entries not refreshed yet.
+    /// </summary>
+    [HttpGet("cover.png")]
+    [HttpGet("snapshot.png")]
+    [AllowAnonymous]
+    public IActionResult Cover() => Picture("cover.png");
+
+    private IActionResult Picture(string file)
     {
         var asm = typeof(TvController).Assembly;
-        var name = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith(".Tv.logo.png", StringComparison.Ordinal));
+        var name = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith(".Tv." + file, StringComparison.Ordinal));
         return name == null ? NotFound() : File(asm.GetManifestResourceStream(name)!, "image/png");
     }
 
@@ -138,20 +149,6 @@ public class TvController : ControllerBase
     {
         var c = _streamer.Draw(1280, 720);
         return File(PngWriter.Encode(c), "image/png");
-    }
-
-    /// <summary>A snapshot of the monitor as it is now, for the guide's programme pictures (Jellyfin fetches it).</summary>
-    [HttpGet("snapshot.png")]
-    [AllowAnonymous]
-    public IActionResult Snapshot([FromQuery] string? key)
-    {
-        if (!_registrar.KeyOk(key))
-        {
-            return Unauthorized();
-        }
-
-        Response.Headers.CacheControl = "no-store";
-        return File(PngWriter.Encode(_streamer.Draw(1280, 720)), "image/png");
     }
 
     [HttpGet("live.ts")]
