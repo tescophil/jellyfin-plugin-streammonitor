@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.2.3.12",
+        "changelog": "- The Stream Monitor channel's logo in Live TV now has a transparent background instead of a near-black box, so it\n  blends into the guide and banner. Jellyfin picks up the new logo at its next guide refresh.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.2.3/stream-monitor_1.2.3.12.zip",
+        "checksum": "528cf12d68f37ba6f5cd5d836b70fa65",
+        "timestamp": "2026-12-21T21:55:53Z"
+      },
+      {
+        "version": "1.2.3.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- The Stream Monitor channel's logo in Live TV now has a transparent background instead of a near-black box, so it\n  blends into the guide and banner. Jellyfin picks up the new logo at its next guide refresh.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.2.3/stream-monitor_1.2.3.11.zip",
+        "checksum": "377bf175eff419a16bea3e3b5e99563e",
+        "timestamp": "2026-12-21T21:55:53Z"
+      },
+      {
         "version": "1.2.2.12",
         "changelog": "- Casting: fixes the first cast to an idle device failing with \"The node must be of type 'JsonObject'\". Newer Cast\n  firmware sends an extra launch message the plugin didn't expect. The plugin also now checks the device's player is\n  listening before sending it the monitor, so the device no longer sits on its cast icon.\n- The cast menu shows the result (or error) at the top, and scrolls when you have a long list of devices.",
         "targetAbi": "12.0.0.0",
