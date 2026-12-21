@@ -32,6 +32,7 @@
     <EmbeddedResource Include="Tv\regular.bin" />
     <EmbeddedResource Include="Tv\bold.bin" />
     <EmbeddedResource Include="Tv\logo.png" />
+    <EmbeddedResource Include="Tv\cover.png" />
     <EmbeddedResource Include="Tv\mark.rgb" />
   </ItemGroup>
 
