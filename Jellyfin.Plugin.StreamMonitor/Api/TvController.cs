@@ -65,7 +65,7 @@ public class TvController : ControllerBase
             sb.Append(" tvg-chno=\"").Append(number.Replace("\"", string.Empty, StringComparison.Ordinal)).Append('"');
         }
 
-        sb.Append(" tvg-name=\"").Append(ChannelName).Append("\" tvg-logo=\"").Append(b).Append("/StreamMonitor/tv/logo.png?v=2\" group-title=\"Jellyfin\",")
+        sb.Append(" tvg-name=\"").Append(ChannelName).Append("\" tvg-logo=\"").Append(b).Append("/StreamMonitor/tv/logo.png?v=3\" group-title=\"Jellyfin\",")
             .Append(ChannelName).Append('\n');
         sb.Append(b).Append("/StreamMonitor/tv/live.ts?key=").Append(k).Append('\n');
         return Content(sb.ToString(), "audio/x-mpegurl", Encoding.UTF8);
@@ -90,7 +90,7 @@ public class TvController : ControllerBase
             w.WriteAttributeString("id", ChannelId);
             w.WriteElementString("display-name", ChannelName);
             w.WriteStartElement("icon");
-            w.WriteAttributeString("src", BaseUrl() + "/StreamMonitor/tv/logo.png?v=2");
+            w.WriteAttributeString("src", BaseUrl() + "/StreamMonitor/tv/logo.png?v=3");
             w.WriteEndElement();
             w.WriteEndElement();
             var start = DateTime.UtcNow.Date.AddDays(-1);
@@ -118,7 +118,7 @@ public class TvController : ControllerBase
     }
 
     /// <summary>
-    /// The channel logo: the full Stream Monitor logo, 16:9 with the name, so it shows whole in wide cards and the
+    /// The channel logo: the full Stream Monitor logo on a transparent background, 16:9 with the name, so it shows whole in wide cards and the
     /// guide; square cards crop it to the centre, where the logo is. The ?v= in its address changes with the picture,
     /// as Jellyfin only fetches a channel logo again when its address changes.
     /// </summary>
