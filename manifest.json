@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.2.4.12",
+        "changelog": "- The Stream Monitor channel's cover in \"On Now\" and the programme details is now its logo on a plain dark card, with the\n  same border as other channels' covers, instead of a snapshot of the monitor. Jellyfin picks up the new cover at its next\n  guide refresh.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.2.4/stream-monitor_1.2.4.12.zip",
+        "checksum": "3d7ff7f28e3e7d2c62b6d543961167ea",
+        "timestamp": "2026-12-21T23:00:42Z"
+      },
+      {
+        "version": "1.2.4.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- The Stream Monitor channel's cover in \"On Now\" and the programme details is now its logo on a plain dark card, with the\n  same border as other channels' covers, instead of a snapshot of the monitor. Jellyfin picks up the new cover at its next\n  guide refresh.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.2.4/stream-monitor_1.2.4.11.zip",
+        "checksum": "eccd21131b01d07f6df224dba7b34f51",
+        "timestamp": "2026-12-21T23:00:42Z"
+      },
+      {
         "version": "1.2.3.12",
         "changelog": "- The Stream Monitor channel's logo in Live TV now has a transparent background instead of a near-black box, so it\n  blends into the guide and banner. Jellyfin picks up the new logo at its next guide refresh.",
         "targetAbi": "12.0.0.0",
