@@ -580,11 +580,11 @@
                 el('cpuJf').style.width = jf + '%';
                 el('cpuFf').style.width = ff + '%';
                 el('cpuRest').style.width = (rest || 0) + '%';
-                el('cpuJfText').textContent = pct(cpu.Jellyfin);
+                el('cpuJfText').textContent = cpu.Ready ? pct(cpu.Jellyfin) : '…';
                 el('cpuFfLabel').textContent = cpu.FfmpegCount === 1 ? 'ffmpeg (1)' : 'ffmpeg (' + (cpu.FfmpegCount || 0) + ')';
-                el('cpuFfText').textContent = pct(cpu.Ffmpeg || 0);
-                el('cpuRestText').textContent = rest == null ? 'n/a' : pct(rest);
-                el('cpuTotalText').textContent = 'CPU ' + (total2 == null ? '?' : pct(total2)) + ' of ' + (cpu.Cores || '?') + ' cores';
+                el('cpuFfText').textContent = cpu.Ready ? pct(cpu.Ffmpeg || 0) : '…';
+                el('cpuRestText').textContent = !cpu.Ready ? '…' : rest == null ? 'n/a' : pct(rest);
+                el('cpuTotalText').textContent = !cpu.Ready ? 'Measuring CPU…' : 'CPU ' + (total2 == null ? '?' : pct(total2)) + ' of ' + (cpu.Cores || '?') + ' cores';
             }
             function pollNow() {
                 return api('StreamMonitor/Now').then(function (r) {
