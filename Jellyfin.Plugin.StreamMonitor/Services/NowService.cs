@@ -1,3 +1,4 @@
+using Jellyfin.Plugin.Shared.Cpu;
 using MediaBrowser.Controller.Session;
 using Microsoft.Extensions.Logging;
 
@@ -22,6 +23,9 @@ public class NowCounts
 
 public class NowCpu
 {
+    /// <summary>False until there are two readings to compare.</summary>
+    public bool Ready { get; set; }
+
     public double? Machine { get; set; }
 
     public double? Jellyfin { get; set; }
@@ -87,7 +91,7 @@ public class NowService
         rows.AddRange(_tracker.Recordings());
         rows.AddRange(_viewers.Now());
         rows = rows.OrderBy(r => r.Start).ToList();
-        var (ffmpeg, ffmpegCount) = CpuMonitor.Ffmpeg();
+        var cpu = CpuUse.Read();
         return new NowSnapshot
         {
             Now = now,
@@ -104,10 +108,11 @@ public class NowService
             },
             Cpu = new NowCpu
             {
-                Machine = CpuMonitor.Machine(),
-                Jellyfin = CpuMonitor.Jellyfin(),
-                Ffmpeg = ffmpeg,
-                FfmpegCount = ffmpegCount,
+                Ready = cpu.Ready,
+                Machine = cpu.Machine,
+                Jellyfin = cpu.Jellyfin,
+                Ffmpeg = Math.Min(100, cpu.Ffmpegs.Sum(f => f.Percent)),
+                FfmpegCount = cpu.Ffmpegs.Count,
                 Cores = Environment.ProcessorCount
             },
             RefreshSeconds = Math.Clamp(Plugin.Instance!.Configuration.RefreshSeconds, 2, 60)

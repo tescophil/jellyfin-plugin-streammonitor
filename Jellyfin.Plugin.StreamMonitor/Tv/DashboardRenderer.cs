@@ -256,9 +256,9 @@ public static class DashboardRenderer
         var lx = M + BarW + 20;
         foreach (var (label, value, col) in new[]
         {
-            ("Jellyfin", Pct(cpu.Jellyfin), Blue),
-            ($"ffmpeg ({cpu.FfmpegCount})", Pct(cpu.Ffmpeg), Purple),
-            ("Rest of system", total2 == null ? "n/a" : Pct(rest), Orange)
+            ("Jellyfin", cpu.Ready ? Pct(cpu.Jellyfin) : "...", Blue),
+            ($"ffmpeg ({cpu.FfmpegCount})", cpu.Ready ? Pct(cpu.Ffmpeg) : "...", Purple),
+            ("Rest of system", !cpu.Ready ? "..." : total2 == null ? "n/a" : Pct(rest), Orange)
         })
         {
             c.FillRoundRect(X(lx), X(fy - 1), X(12), X(12), X(2), col);
@@ -269,7 +269,7 @@ public static class DashboardRenderer
 
         var bwText = counts.Bandwidth > 0 ? "Bandwidth " + Rate(counts.Bandwidth) : "No traffic";
         var bwW = Canvas.Measure(bwText, X(14)) / s;
-        c.Text($"CPU {Pct(total2)} of {cpu.Cores} cores", X(right + 18 - bwW - 28), X(fy + 10), X(14), Dim, align: 2);
+        c.Text(cpu.Ready ? $"CPU {Pct(total2)} of {cpu.Cores} cores" : "Measuring CPU", X(right + 18 - bwW - 28), X(fy + 10), X(14), Dim, align: 2);
         c.Text(bwText, X(right + 18), X(fy + 10), X(14), Dim, align: 2);
     }
 
