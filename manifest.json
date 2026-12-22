@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.2.5.12",
+        "changelog": "- **The CPU figures now show what is happening now.** When the page was first opened they could show an average since the server or the stream had started, so a busy server could look idle. They now cover about the last 10 seconds, and say \"measuring\" for a few seconds until there is a real figure.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.2.5/stream-monitor_1.2.5.12.zip",
+        "checksum": "069cb88d737c14fef89f89551b90cec0",
+        "timestamp": "2026-12-22T18:04:40Z"
+      },
+      {
+        "version": "1.2.5.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **The CPU figures now show what is happening now.** When the page was first opened they could show an average since the server or the stream had started, so a busy server could look idle. They now cover about the last 10 seconds, and say \"measuring\" for a few seconds until there is a real figure.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.2.5/stream-monitor_1.2.5.11.zip",
+        "checksum": "ee9055deddb61d6a7a1e537dbbdbbb4e",
+        "timestamp": "2026-12-22T18:04:40Z"
+      },
+      {
         "version": "1.2.4.12",
         "changelog": "- The Stream Monitor channel's cover in \"On Now\" and the programme details is now its logo on a plain dark card, with the\n  same border as other channels' covers, instead of a snapshot of the monitor. Jellyfin picks up the new cover at its next\n  guide refresh.",
         "targetAbi": "12.0.0.0",
