@@ -209,7 +209,7 @@ public class TvController : ControllerBase
 
     /// <summary>
     /// Casts the monitor to a Cast device, for Home Assistant and the like (GET or POST, no sign-in, needs the access
-    /// key). device = the device's name (as on the Settings tab) or its IP address.
+    /// key). device = the device's name (as on the Cast tab) or its IP address.
     /// e.g. /StreamMonitor/tv/cast?key=...&amp;device=Living%20Room%20TV
     /// </summary>
     [HttpGet("cast")]
@@ -242,7 +242,7 @@ public class TvController : ControllerBase
             var d = await _cast.FindDeviceAsync(device, ct).ConfigureAwait(false);
             if (d == null)
             {
-                return NotFound(new { Error = $"No Cast device called \"{device}\" found. Use its name as shown on the Settings tab, or its IP address." });
+                return NotFound(new { Error = $"No Cast device called \"{device}\" found. Use its name as shown on the Cast tab, or its IP address." });
             }
 
             return Ok(await action(d).ConfigureAwait(false));

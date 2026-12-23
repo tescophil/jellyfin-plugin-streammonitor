@@ -62,7 +62,7 @@ public class CastService
         return list;
     }
 
-    /// <summary>Devices typed in on the Settings tab: one per line, "address", "address:port" or "Name = address".</summary>
+    /// <summary>Devices typed in on the Cast tab: one per line, "address", "address:port" or "Name = address".</summary>
     public static IEnumerable<CastDevice> ManualDevices()
     {
         var text = Plugin.Instance?.Configuration.CastDevices ?? string.Empty;

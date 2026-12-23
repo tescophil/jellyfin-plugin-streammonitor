@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.StreamMonitor.Api;
 
-/// <summary>Casting the monitor to a Google Cast device, for the Settings tab (admins). See TvController for the key-protected URLs.</summary>
+/// <summary>Casting the monitor to a Google Cast device, for the Cast tab (admins). See TvController for the key-protected URLs.</summary>
 [ApiController]
 [Route("StreamMonitor/Cast")]
 [Authorize(Policy = "RequiresElevation")]
@@ -21,7 +21,7 @@ public class CastController : ControllerBase
         _logger = logger;
     }
 
-    /// <summary>Cast devices on the network plus any typed in on the Settings tab. refresh=true looks again now.</summary>
+    /// <summary>Cast devices on the network plus any typed in on the Cast tab. refresh=true looks again now.</summary>
     [HttpGet("Devices")]
     public async Task<IActionResult> Devices([FromQuery] bool refresh, CancellationToken ct)
         => Ok(new { Devices = await _cast.DevicesAsync(refresh, ct).ConfigureAwait(false) });

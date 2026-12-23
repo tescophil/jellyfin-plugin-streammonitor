@@ -47,6 +47,12 @@
         #StreamMonitorPage .sm-urls div { display: flex; gap: .7em; align-items: baseline; margin: .25em 0; }
         #StreamMonitorPage .sm-urls .sm-sub { flex: 0 0 3.5em; }
         #StreamMonitorPage .sm-urls code { word-break: break-all; user-select: all; font-size: .85em; }
+        #StreamMonitorPage .sm-advtoggle { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: .35em;
+            background: none; border: 1px solid var(--sm-line); border-radius: 2em; color: inherit; opacity: .8; padding: .35em .9em;
+            font-size: .88em; cursor: pointer; }
+        #StreamMonitorPage .sm-advtoggle:hover { opacity: 1; border-color: var(--sm-accent); }
+        #StreamMonitorPage .sm-advtoggle .material-icons { font-size: 18px; }
+        #StreamMonitorPage:not(.sm-show-adv) .sm-adv { display: none; }
         #StreamMonitorPage .sm-panel { display: none; }
         #StreamMonitorPage .sm-panel.active { display: block; }
 
@@ -156,7 +162,11 @@
 
             <div class="sm-tabs" role="tablist">
                 <button type="button" class="sm-tab active" data-tab="status">Status</button>
-                <button type="button" class="sm-tab" data-tab="settings">Settings</button>
+                <button type="button" class="sm-tab sm-adv" data-tab="display">Display</button>
+                <button type="button" class="sm-tab sm-adv" data-tab="livetv">Live TV</button>
+                <button type="button" class="sm-tab sm-adv" data-tab="cast">Cast</button>
+                <button type="button" class="sm-tab sm-adv" data-tab="streams">Stream Management</button>
+                <button type="button" id="btnAdvanced" class="sm-advtoggle"><span class="material-icons tune" aria-hidden="true"></span><span id="advLabel">Show advanced</span></button>
             </div>
 
             <!-- ============ Status ============ -->
@@ -229,9 +239,9 @@
                 </div>
             </div>
 
-            <!-- ============ Settings ============ -->
-            <div class="sm-panel" data-panel="settings">
-                <form id="SmConfigForm">
+            <!-- ============ Settings (shown with Show advanced) ============ -->
+            <form id="SmConfigForm">
+                <div class="sm-panel" data-panel="display">
                     <fieldset class="verticalSection">
                         <legend>History</legend>
                         <div class="inputContainer">
@@ -259,22 +269,9 @@
                             <input id="RefreshSeconds" is="emby-input" type="number" min="2" max="60" />
                         </div>
                     </fieldset>
-                    <fieldset class="verticalSection">
-                        <legend>Disk space</legend>
-                        <div class="inputContainer">
-                            <label class="inputLabel inputLabelUnfocused" for="LiveKeepMinutes">Live TV to keep on disk (minutes, 0 = everything)</label>
-                            <input id="LiveKeepMinutes" is="emby-input" type="number" min="0" max="1440" />
-                            <div class="fieldDescription">Jellyfin saves every live stream in full until it is closed, which can fill the disk. This frees
-                                the older part while it plays, so it is also how far back Live TV can be rewound. Pausing for longer is fine: more is kept
-                                for a paused viewer, for up to two hours. Recordings are not affected. Linux only.</div>
-                        </div>
-                        <div class="inputContainer">
-                            <label class="inputLabel inputLabelUnfocused" for="MinFreeGb">Always leave free (GB)</label>
-                            <input id="MinFreeGb" is="emby-input" type="number" min="0" max="1000" />
-                            <div class="fieldDescription">So nobody can fill the disk by opening or pausing lots of streams. When space runs low, less of each
-                                stream is kept, including for paused viewers; if that isn't enough, streams are stopped: paused ones first, then those of whoever has the most open.</div>
-                        </div>
-                    </fieldset>
+                    <div class="sm-save"><button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button></div>
+                </div>
+                <div class="sm-panel" data-panel="livetv">
                     <fieldset class="verticalSection">
                         <legend>Live TV channel</legend>
                         <p class="fieldDescription" style="margin-top:0">Shows this monitor as a channel in Jellyfin's Live TV, so TV apps
@@ -302,6 +299,9 @@
                         <div class="sm-sub" style="margin:.4em 0">Preview <button id="btnPreview" type="button" class="sm-act" title="Refresh the preview"><span class="material-icons" aria-hidden="true">refresh</span></button></div>
                         <img id="channelPreview" alt="" style="width:100%;max-width:960px;border-radius:8px;border:1px solid var(--sm-line);display:block" />
                     </fieldset>
+                    <div class="sm-save"><button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button></div>
+                </div>
+                <div class="sm-panel" data-panel="cast">
                     <fieldset class="verticalSection">
                         <legend>Cast to a TV</legend>
                         <p class="fieldDescription" style="margin-top:0">Cast this monitor to a Google Cast device (Chromecast, Google TV, a TV with
@@ -311,7 +311,8 @@
                             <label class="inputLabel inputLabelUnfocused" for="CastDevices">Devices not found automatically</label>
                             <textarea id="CastDevices" is="emby-textarea" rows="2" style="width:100%;box-sizing:border-box"></textarea>
                             <div class="fieldDescription">One per line, e.g. <code>Living room = 192.168.1.50</code>. Needed when Jellyfin runs in Docker
-                                without host networking, as the server then can't find Cast devices by itself. Saved with Save below.</div>
+                                without host networking, as the server then can't find Cast devices by itself. If devices can't reach the server,
+                                set its address on the Live TV tab.</div>
                         </div>
                         <div class="sm-sub" style="margin:.6em 0 .3em">Cast from Home Assistant or a script (no sign-in needed; keep these private, they contain the access key):</div>
                         <div class="sm-urls">
@@ -323,8 +324,27 @@
                             Stream is the monitor as MP4; Home Assistant's <code>media_player.play_media</code> can also play it directly.</div>
                     </fieldset>
                     <div class="sm-save"><button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button></div>
-                </form>
-            </div>
+                </div>
+                <div class="sm-panel" data-panel="streams">
+                    <fieldset class="verticalSection">
+                        <legend>Disk space</legend>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="LiveKeepMinutes">Live TV to keep on disk (minutes, 0 = everything)</label>
+                            <input id="LiveKeepMinutes" is="emby-input" type="number" min="0" max="1440" />
+                            <div class="fieldDescription">Jellyfin saves every live stream in full until it is closed, which can fill the disk. This frees
+                                the older part while it plays, so it is also how far back Live TV can be rewound. Pausing for longer is fine: more is kept
+                                for a paused viewer, for up to two hours. Recordings are not affected. Linux only.</div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="MinFreeGb">Always leave free (GB)</label>
+                            <input id="MinFreeGb" is="emby-input" type="number" min="0" max="1000" />
+                            <div class="fieldDescription">So nobody can fill the disk by opening or pausing lots of streams. When space runs low, less of each
+                                stream is kept, including for paused viewers; if that isn't enough, streams are stopped: paused ones first, then those of whoever has the most open.</div>
+                        </div>
+                    </fieldset>
+                    <div class="sm-save"><button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button></div>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -444,12 +464,22 @@
                 [].forEach.call(page.querySelectorAll('.sm-tab'), function (t) { t.classList.toggle('active', t.getAttribute('data-tab') === name); });
                 [].forEach.call(page.querySelectorAll('.sm-panel'), function (p) { p.classList.toggle('active', p.getAttribute('data-panel') === name); });
                 try { sessionStorage.setItem('smTab', name); } catch (e) { }
-                if (name === 'settings') { loadPreview(); }
-                if (name === 'settings') { castSetup(); }
+                if (name === 'livetv') { loadPreview(); }
+                if (name === 'cast') { castSetup(); }
             }
             [].forEach.call(page.querySelectorAll('.sm-tab'), function (t) {
                 t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); });
             });
+
+            // ---------- advanced tabs ----------
+            function setAdvanced(on) {
+                page.classList.toggle('sm-show-adv', on);
+                el('advLabel').textContent = on ? 'Hide advanced' : 'Show advanced';
+                try { localStorage.setItem('smAdvanced', on ? '1' : '0'); } catch (e) { }
+                var active = page.querySelector('.sm-tab.active');
+                if (!on && active && active.classList.contains('sm-adv')) { showTab('status'); }
+            }
+            el('btnAdvanced').addEventListener('click', function () { setAdvanced(!page.classList.contains('sm-show-adv')); });
 
             // ---------- streaming now ----------
             function action(name, tip, cls, fn, disabled) {
@@ -778,7 +808,7 @@
                     if (castDevices === null) {
                         menuText(menu, 'msg', 'Looking for Cast devices...');
                     } else if (!castDevices.length) {
-                        menuText(menu, 'msg', 'No Cast devices found. If Jellyfin runs in Docker, add them by address on the Settings tab.');
+                        menuText(menu, 'msg', 'No Cast devices found. If Jellyfin runs in Docker, add them by address on the Cast tab (Show advanced).');
                     }
                     (castDevices || []).forEach(function (d) {
                         var starting = castBusy === d.Id;
@@ -845,7 +875,7 @@
             document.addEventListener('click', function () { if (castMenuOpen()) { closeCastMenu(); } });
             document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && castMenuOpen()) { closeCastMenu(); } });
 
-            // Settings tab: the URLs for Home Assistant and scripts.
+            // Cast tab: the URLs for Home Assistant and scripts.
             var castKey = '', castBase = '';
             function showCastUrls() {
                 if (!castKey) { return; }
@@ -894,6 +924,14 @@
                     : ch.Registered ? 'The channel is in Live TV. Find it in the guide as "Stream Monitor".'
                     : 'Adding the channel to Live TV...';
             }
+            // Save covers every tab, and a browser can't point at a wrong value on a hidden one: show its tab first.
+            var wrongShown = false;
+            el('SmConfigForm').addEventListener('invalid', function (e) {
+                if (wrongShown) { return; }
+                wrongShown = true;
+                setTimeout(function () { wrongShown = false; }, 0);
+                showTab(e.target.closest('.sm-panel').getAttribute('data-panel'));
+            }, true);
             el('SmConfigForm').addEventListener('submit', function (e) {
                 e.preventDefault();
                 Dashboard.showLoadingMsg();
@@ -920,9 +958,10 @@
                     var me = (list || []).filter(function (p) { return String(p.Id).replace(/-/g, '').toLowerCase() === id; })[0];
                     el('runningVersion').textContent = me && me.Version ? ' \u00b7 version ' + me.Version : '';
                 }, function () { });
-                var tab = 'status';
-                try { tab = sessionStorage.getItem('smTab') || 'status'; } catch (e) { }
-                showTab(tab);
+                var tab = 'status', adv = false;
+                try { tab = sessionStorage.getItem('smTab') || 'status'; adv = localStorage.getItem('smAdvanced') === '1'; } catch (e) { }
+                setAdvanced(adv);
+                showTab(adv && page.querySelector('.sm-panel[data-panel="' + tab + '"]') ? tab : 'status');
                 loadSizes();
                 loadConfig();
                 startNow();
