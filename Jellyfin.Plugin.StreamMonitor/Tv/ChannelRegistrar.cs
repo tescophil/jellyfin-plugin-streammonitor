@@ -90,6 +90,7 @@ public class ChannelRegistrar : IHostedService
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
+                Services.Activity.Add(Services.ActivityKind.Error, "Could not update the channel in Live TV: " + ex.Message);
                 _logger.LogWarning(ex, "Could not update the Stream Monitor channel in Jellyfin's Live TV settings");
             }
         }
@@ -120,6 +121,7 @@ public class ChannelRegistrar : IHostedService
             changed |= listings.RemoveAll(OurListing) > 0;
             if (changed)
             {
+                Services.Activity.Add(Services.ActivityKind.Setup, "Removed the Stream Monitor channel from Live TV");
                 _logger.LogInformation("Removed the Stream Monitor channel from Live TV");
             }
         }
@@ -139,6 +141,7 @@ public class ChannelRegistrar : IHostedService
                 tuner = new TunerHostInfo { Id = Guid.NewGuid().ToString("N"), Type = "m3u", FriendlyName = TunerName, Url = playlistUrl };
                 tuners.Add(tuner);
                 changed = true;
+                Services.Activity.Add(Services.ActivityKind.Setup, "Added the Stream Monitor channel to Live TV");
                 _logger.LogInformation("Added the Stream Monitor channel to Live TV");
             }
             else if (!UrlOk(tuner.Url, PlaylistPath, key))

@@ -109,6 +109,7 @@ public class ChannelStreamer
 
         using var proc = new Process { StartInfo = psi };
         proc.Start();
+        Services.Activity.Add(Services.ActivityKind.Stream, $"The monitor's own channel started ({w}x{h})", "Stream Monitor");
         _logger.LogInformation("Stream Monitor channel started ({W}x{H}, {Format}, ffmpeg pid {Pid})", w, h, mp4 ? "MP4" : "MPEG-TS", proc.Id);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
 
@@ -120,6 +121,7 @@ public class ChannelStreamer
             {
                 if (line.Length > 0 && ++n <= 20)
                 {
+                    Services.Activity.Add(Services.ActivityKind.Warning, "ffmpeg: " + line, "Stream Monitor");
                     _logger.LogWarning("Stream Monitor channel ffmpeg: {Line}", line);
                 }
             }
@@ -196,6 +198,7 @@ public class ChannelStreamer
             }
 
             await stderr.ConfigureAwait(false);
+            Services.Activity.Add(Services.ActivityKind.Stream, "The monitor's own channel stopped", "Stream Monitor");
             _logger.LogInformation("Stream Monitor channel stopped");
         }
     }

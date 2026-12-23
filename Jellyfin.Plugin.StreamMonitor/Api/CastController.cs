@@ -76,6 +76,7 @@ public class CastController : ControllerBase
         }
         catch (Exception ex) when (IsDeviceError(ex))
         {
+            Services.Activity.Add(Services.ActivityKind.Error, $"Casting to {host} failed: {Describe(ex)}");
             _logger.LogWarning(ex, "Cast to {Host} failed", host);
             return Conflict(new { Error = Describe(ex) });
         }

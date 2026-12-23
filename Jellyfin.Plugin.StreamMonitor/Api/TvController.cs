@@ -249,6 +249,7 @@ public class TvController : ControllerBase
         }
         catch (Exception ex) when (CastController.IsDeviceError(ex))
         {
+            Services.Activity.Add(Services.ActivityKind.Error, $"Casting to {device} failed: {CastController.Describe(ex)}");
             _logger.LogWarning(ex, "Cast to {Device} failed", device);
             return Conflict(new { Error = CastController.Describe(ex) });
         }

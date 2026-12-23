@@ -19,6 +19,8 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
     private readonly StreamDescriber _describer;
     private readonly HistoryStore _history;
     private readonly ILogger<PlaybackTracker> _logger;
+    private static readonly TimeSpan Settle = TimeSpan.FromSeconds(8);
+
     private readonly ConcurrentDictionary<string, Open> _open = new();
     private readonly ConcurrentDictionary<string, StreamRecord> _recordings = new();
     private Timer? _sweep;
@@ -41,11 +43,20 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
 
         public DateTime? PausedAt { get; set; }
 
+        /// <summary>How it was being sent when last logged.</summary>
+        public string? How { get; set; }
+
+        /// <summary>What it looks like now, and since when.</summary>
+        public string? Seeing { get; set; }
+
+        public DateTime SeeingSince { get; set; }
+
         public object Lock { get; } = new();
     }
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
+        Activity.Add(ActivityKind.Setup, $"Stream Monitor {Plugin.Instance?.Version} started");
         _sessions.PlaybackStart += OnStart;
         _sessions.PlaybackProgress += OnProgress;
         _sessions.PlaybackStopped += OnStopped;
@@ -111,6 +122,11 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
                 r.Start = DateTime.UtcNow;
                 return new Open { Record = r };
             });
+            if (started)
+            {
+                Activity.Add(ActivityKind.Stream, Who(open.Record) + " started playing", open.Record.Title);
+            }
+
             lock (open.Lock)
             {
                 open.LastSeen = DateTime.UtcNow;
@@ -121,6 +137,7 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
                 }
 
                 Pause(open, e.IsPaused);
+                NoteHow(open);
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -129,17 +146,61 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
         }
     }
 
-    private static void Pause(Open open, bool paused)
+    private static string Who(StreamRecord r) => string.IsNullOrEmpty(r.Device) ? r.User : $"{r.User} on {r.Device}";
+
+    private static string Span(TimeSpan t) => t.TotalHours >= 1 ? $"{(int)t.TotalHours}h {t.Minutes}m"
+        : t.TotalMinutes >= 1 ? $"{(int)t.TotalMinutes}m {t.Seconds}s" : $"{Math.Max(0, (int)t.TotalSeconds)}s";
+
+    /// <summary>Logs how a stream is sent, and when that changes: a copy that turns into a re-encode costs a lot of CPU.</summary>
+    private static void NoteHow(Open open)
+    {
+        var r = open.Record;
+        var converted = r.Method == "Transcode";
+        if (string.IsNullOrEmpty(r.Method) || (converted && r.VideoDirect == null))
+        {
+            return;
+        }
+
+        const string Encoding = "re-encoding the video";
+        var how = !converted ? "direct play" : r.VideoDirect == true ? "repackaged, with the video copied" : Encoding;
+        var now = DateTime.UtcNow;
+        if (how != open.Seeing)
+        {
+            // What Jellyfin reports flickers for a moment when a stream starts or switches; wait until it settles.
+            open.Seeing = how;
+            open.SeeingSince = now;
+        }
+
+        if (how == open.How || now - open.SeeingSince < Settle)
+        {
+            return;
+        }
+
+        var worse = open.How != null && how == Encoding;
+        var why = how == Encoding && !string.IsNullOrEmpty(r.Reasons) ? $" ({r.Reasons})" : string.Empty;
+        Activity.Add(
+            worse ? ActivityKind.Warning : ActivityKind.Stream,
+            $"{Who(r)}: {(open.How == null ? string.Empty : "now ")}{how}{why}{(worse ? "; this uses much more CPU than before" : string.Empty)}",
+            r.Title);
+        open.How = how;
+    }
+
+    private static void Pause(Open open, bool paused, bool closing = false)
     {
         var now = DateTime.UtcNow;
         if (paused && open.PausedAt == null)
         {
             open.PausedAt = now;
+            Activity.Add(ActivityKind.Stream, Who(open.Record) + " paused", open.Record.Title);
         }
         else if (!paused && open.PausedAt is { } at)
         {
             open.Record.PausedSeconds += (long)(now - at).TotalSeconds;
             open.PausedAt = null;
+            if (!closing)
+            {
+                Activity.Add(ActivityKind.Stream, $"{Who(open.Record)} carried on after {Span(now - at)} paused", open.Record.Title);
+            }
         }
     }
 
@@ -170,12 +231,13 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
         StreamRecord r;
         lock (open.Lock)
         {
-            Pause(open, false);
+            Pause(open, false, true);
             r = open.Record.Copy();
         }
 
         r.End = DateTime.UtcNow;
         r.Paused = false;
+        Activity.Add(ActivityKind.Stream, $"{Who(r)} stopped after {Span(r.End.Value - r.Start)}", r.Title);
         if (position is long p && r.Kind != StreamKinds.LiveTv)
         {
             r.PositionTicks = p;
@@ -212,6 +274,7 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
                         open.LastSeen = DateTime.UtcNow;
                         _describer.Update(open.Record, s);
                         Pause(open, s.PlayState?.IsPaused ?? false);
+                        NoteHow(open);
                     }
                 }
                 else if ((DateTime.UtcNow - open.LastSeen).TotalSeconds > 45)
@@ -250,6 +313,11 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
         foreach (var t in active)
         {
             var key = "rec|" + t.Id;
+            if (!_recordings.ContainsKey(key))
+            {
+                Activity.Add(ActivityKind.Recording, $"Recording {(string.IsNullOrEmpty(t.Name) ? "a programme" : t.Name)}", t.ChannelName);
+            }
+
             _recordings.AddOrUpdate(
                 key,
                 _ => new StreamRecord
@@ -276,7 +344,13 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
         var ids = active.Select(t => "rec|" + t.Id).ToHashSet();
         foreach (var key in _recordings.Keys.Where(k => !ids.Contains(k)).ToList())
         {
-            if (_recordings.TryRemove(key, out var r) && Plugin.Instance!.Configuration.RecordRecordings)
+            if (!_recordings.TryRemove(key, out var r))
+            {
+                continue;
+            }
+
+            Activity.Add(ActivityKind.Recording, $"Finished recording {r.Title} after {Span(now - r.Start)}", r.Channel);
+            if (Plugin.Instance!.Configuration.RecordRecordings)
             {
                 r.End = now;
                 r.Completed = r.Ends is { } ends && now >= ends.AddMinutes(-2);
