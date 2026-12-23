@@ -93,6 +93,21 @@ stream on the server (closing any Live TV tuner stream it held).
 On the page's Settings tab: how many days of history to keep (90), the most entries kept (5000), plays shorter
 than this are left out (10 seconds), whether to add recordings, and how often Streaming now refreshes.
 
+### Disk space
+
+Jellyfin saves every live stream in full until it is closed: once as it arrives and, for players that need it repackaged
+or re-encoded (browsers), again as HLS segments. Left on, a few streams can fill a disk in hours, and Jellyfin's "Delete
+segments" option doesn't cover Live TV. On 64-bit Linux the plugin frees the old part of each stream as it plays:
+
+- **Live TV to keep on disk** (15 minutes) is also how far back Live TV can be rewound. 0 keeps everything.
+- A paused viewer gets as much more as they have been paused, for up to two hours; after that the stream is stopped.
+- **Always leave free** (5 GB, at most a tenth of the disk) stops anyone filling the disk by opening or pausing lots of
+  streams. Below twice that, 5 minutes are kept, even for paused viewers; below it, 2 minutes. If that isn't enough,
+  streams are stopped one at a time: paused ones first, then those of the user with the most open. Recordings are never
+  stopped, and nothing is stopped when it isn't Live TV that is filling the disk.
+
+The growing file keeps its full size in `ls`, as its old part becomes a hole; `du` shows the space it really takes.
+
 The history is kept in `data/streammonitor/history.json` in Jellyfin's data folder (`/var/lib/jellyfin/data/streammonitor`
 on a normal Linux install), so updating the plugin keeps it.
 

@@ -260,6 +260,22 @@
                         </div>
                     </fieldset>
                     <fieldset class="verticalSection">
+                        <legend>Disk space</legend>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="LiveKeepMinutes">Live TV to keep on disk (minutes, 0 = everything)</label>
+                            <input id="LiveKeepMinutes" is="emby-input" type="number" min="0" max="1440" />
+                            <div class="fieldDescription">Jellyfin saves every live stream in full until it is closed, which can fill the disk. This frees
+                                the older part while it plays, so it is also how far back Live TV can be rewound. Pausing for longer is fine: more is kept
+                                for a paused viewer, for up to two hours. Recordings are not affected. Linux only.</div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="MinFreeGb">Always leave free (GB)</label>
+                            <input id="MinFreeGb" is="emby-input" type="number" min="0" max="1000" />
+                            <div class="fieldDescription">So nobody can fill the disk by opening or pausing lots of streams. When space runs low, less of each
+                                stream is kept, including for paused viewers; if that isn't enough, streams are stopped: paused ones first, then those of whoever has the most open.</div>
+                        </div>
+                    </fieldset>
+                    <fieldset class="verticalSection">
                         <legend>Live TV channel</legend>
                         <p class="fieldDescription" style="margin-top:0">Shows this monitor as a channel in Jellyfin's Live TV, so TV apps
                             (which have no admin dashboard) can watch it. It is drawn once a second and only runs while someone watches it.</p>
@@ -846,7 +862,7 @@
             }
 
             // ---------- settings ----------
-            var numFields = ['HistoryDays', 'HistoryMax', 'MinSeconds', 'RefreshSeconds'];
+            var numFields = ['HistoryDays', 'HistoryMax', 'MinSeconds', 'RefreshSeconds', 'LiveKeepMinutes', 'MinFreeGb'];
             function loadConfig() {
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     numFields.forEach(function (f) { el(f).value = c[f]; });

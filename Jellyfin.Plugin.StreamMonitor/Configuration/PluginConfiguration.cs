@@ -16,6 +16,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>How often the Streaming now table refreshes, in seconds.</summary>
     public int RefreshSeconds { get; set; } = 5;
 
+    /// <summary>How many minutes of each live stream to keep on disk while it plays (0 = all of it, as Jellyfin does).</summary>
+    public int LiveKeepMinutes { get; set; } = 15;
+
+    /// <summary>Free disk space (GB) live streams may not eat into; they are cut shorter, then stopped, to protect it.</summary>
+    public int MinFreeGb { get; set; } = 5;
+
     /// <summary>Add Live TV recordings the server made to the history.</summary>
     public bool RecordRecordings { get; set; } = true;
 
