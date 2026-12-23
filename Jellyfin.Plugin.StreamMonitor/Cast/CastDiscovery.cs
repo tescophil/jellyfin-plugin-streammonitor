@@ -22,7 +22,7 @@ public sealed class CastDevice
     /// <summary>What it is doing now (from its last status), e.g. "Jellyfin" or "Ready to cast".</summary>
     public string Status { get; set; } = string.Empty;
 
-    /// <summary>True for a device typed in on the Settings tab rather than found on the network.</summary>
+    /// <summary>True for a device typed in on the Cast tab rather than found on the network.</summary>
     public bool Manual { get; set; }
 }
 

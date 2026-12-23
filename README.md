@@ -55,7 +55,7 @@ finished streams, CPU and bandwidth, and the time.
 The picture is drawn by the plugin once a second and turned into a normal H.264 stream (5 frames per second, with a
 silent sound track) by Jellyfin's own ffmpeg. It only runs while someone is watching the channel, and uses very
 little CPU even on a Raspberry Pi. The plugin adds the tuner and its guide to Live TV by itself; turn the channel off,
-change its number or picture size (720p or 1080p) on the Settings tab, where there is also a preview.
+change its number or picture size (720p or 1080p) on the Live TV tab (**Show advanced**), where there is also a preview.
 
 ## Cast the monitor to a TV
 
@@ -64,9 +64,9 @@ a TV with Cast built in). Click it and pick a device: the device plays the monit
 close the page. While casting, the button shows the device and a **Stop casting** option.
 
 - The server finds Cast devices on its own network. If Jellyfin runs in Docker without host networking it can't see
-  them; add them by address in the Settings tab's **Cast to a TV** section, e.g. `Living room = 192.168.1.50`. The device must be able to reach the server's local
-  address (or the "Server address for Live TV and casting" on the Settings tab).
-- **From Home Assistant or a script**, no sign-in needed (the URLs carry the plugin's access key; the Settings tab shows
+  them; add them by address on the Cast tab (**Show advanced**), e.g. `Living room = 192.168.1.50`. The device must be able to reach the server's local
+  address (or the "Server address for Live TV and casting" on the Live TV tab).
+- **From Home Assistant or a script**, no sign-in needed (the URLs carry the plugin's access key; the Cast tab shows
   them ready to copy), with GET or POST:
   - start: `http://SERVER:8096/StreamMonitor/tv/cast?key=KEY&device=Living%20Room%20TV`
   - stop: `http://SERVER:8096/StreamMonitor/tv/cast/stop?key=KEY&device=Living%20Room%20TV`
@@ -90,10 +90,13 @@ stream on the server (closing any Live TV tuner stream it held).
 
 ## Settings
 
-On the page's Settings tab: how many days of history to keep (90), the most entries kept (5000), plays shorter
+Press **Show advanced** at the top right of the page for the settings tabs: Display, Live TV, Cast and Stream Management.
+Save on any of them saves them all.
+
+On the Display tab: how many days of history to keep (90), the most entries kept (5000), plays shorter
 than this are left out (10 seconds), whether to add recordings, and how often Streaming now refreshes.
 
-### Disk space
+### Stream Management: disk space
 
 Jellyfin saves every live stream in full until it is closed: once as it arrives and, for players that need it repackaged
 or re-encoded (browsers), again as HLS segments. Left on, a few streams can fill a disk in hours, and Jellyfin's "Delete
