@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.4.0.12",
+        "changelog": "- **A Log tab**, like the other plugins: streams starting, stopping and pausing, recordings, casting, disk space freed, and any problems, with buttons to show or hide each kind.\n- It says how each stream is sent, and **warns when one that was being copied starts being re-encoded**, which uses much more CPU.\n- A total of the disk space freed is added every 15 minutes while there is something to free.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.4.0/stream-monitor_1.4.0.12.zip",
+        "checksum": "1cde42d4eac53cc340adcf565700d11e",
+        "timestamp": "2026-12-23T15:06:09Z"
+      },
+      {
+        "version": "1.4.0.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **A Log tab**, like the other plugins: streams starting, stopping and pausing, recordings, casting, disk space freed, and any problems, with buttons to show or hide each kind.\n- It says how each stream is sent, and **warns when one that was being copied starts being re-encoded**, which uses much more CPU.\n- A total of the disk space freed is added every 15 minutes while there is something to free.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.4.0/stream-monitor_1.4.0.11.zip",
+        "checksum": "87bc65059fc8a9ed5a67182ba125ad1a",
+        "timestamp": "2026-12-23T15:06:09Z"
+      },
+      {
         "version": "1.3.1.12",
         "changelog": "- **Settings now have their own tabs**, like the other plugins. Only Status shows at first; press **Show advanced** for Display (history and refresh), Live TV (the Stream Monitor channel), Cast, and Stream Management (disk space). The page remembers your choice.\n- Your settings aren't changed.",
         "targetAbi": "12.0.0.0",
