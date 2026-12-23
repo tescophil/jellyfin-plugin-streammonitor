@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.3.0.12",
+        "changelog": "- **Live TV no longer fills the disk.** Jellyfin saves every live stream in full until it is closed, and twice for browsers. Old parts are now freed while the stream plays, keeping the last 15 minutes (change it in Settings; 0 keeps everything). Recordings aren't affected.\n- **Pausing still works.** More is kept for a paused viewer, for up to two hours, so they carry on where they stopped. After that the stream is stopped.\n- **Nobody can fill the disk by opening or pausing lots of streams.** 5 GB is always left free (or a tenth of a small disk). As space runs low, less of each stream is kept; if that isn't enough, streams are stopped: paused ones first, then those of whoever has the most open. Recordings are never stopped.\n- Needs a 64-bit Linux server.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.3.0/stream-monitor_1.3.0.12.zip",
+        "checksum": "6e64cf24f71a0dbf6cc17fcb7d2ff589",
+        "timestamp": "2026-12-23T13:30:31Z"
+      },
+      {
+        "version": "1.3.0.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **Live TV no longer fills the disk.** Jellyfin saves every live stream in full until it is closed, and twice for browsers. Old parts are now freed while the stream plays, keeping the last 15 minutes (change it in Settings; 0 keeps everything). Recordings aren't affected.\n- **Pausing still works.** More is kept for a paused viewer, for up to two hours, so they carry on where they stopped. After that the stream is stopped.\n- **Nobody can fill the disk by opening or pausing lots of streams.** 5 GB is always left free (or a tenth of a small disk). As space runs low, less of each stream is kept; if that isn't enough, streams are stopped: paused ones first, then those of whoever has the most open. Recordings are never stopped.\n- Needs a 64-bit Linux server.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.3.0/stream-monitor_1.3.0.11.zip",
+        "checksum": "e1ad5042e5e28983b7f5d8f623ac06a1",
+        "timestamp": "2026-12-23T13:30:31Z"
+      },
+      {
         "version": "1.2.5.12",
         "changelog": "- **The CPU figures now show what is happening now.** When the page was first opened they could show an average since the server or the stream had started, so a busy server could look idle. They now cover about the last 10 seconds, and say \"measuring\" for a few seconds until there is a real figure.",
         "targetAbi": "12.0.0.0",
