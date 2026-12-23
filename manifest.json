@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.3.1.12",
+        "changelog": "- **Settings now have their own tabs**, like the other plugins. Only Status shows at first; press **Show advanced** for Display (history and refresh), Live TV (the Stream Monitor channel), Cast, and Stream Management (disk space). The page remembers your choice.\n- Your settings aren't changed.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.3.1/stream-monitor_1.3.1.12.zip",
+        "checksum": "3a76e4ff4a34600a0b5168932d6ce6e9",
+        "timestamp": "2026-12-23T13:37:09Z"
+      },
+      {
+        "version": "1.3.1.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **Settings now have their own tabs**, like the other plugins. Only Status shows at first; press **Show advanced** for Display (history and refresh), Live TV (the Stream Monitor channel), Cast, and Stream Management (disk space). The page remembers your choice.\n- Your settings aren't changed.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.3.1/stream-monitor_1.3.1.11.zip",
+        "checksum": "bb800d54efe4266373d1fefe4e606276",
+        "timestamp": "2026-12-23T13:37:09Z"
+      },
+      {
         "version": "1.3.0.12",
         "changelog": "- **Live TV no longer fills the disk.** Jellyfin saves every live stream in full until it is closed, and twice for browsers. Old parts are now freed while the stream plays, keeping the last 15 minutes (change it in Settings; 0 keeps everything). Recordings aren't affected.\n- **Pausing still works.** More is kept for a paused viewer, for up to two hours, so they carry on where they stopped. After that the stream is stopped.\n- **Nobody can fill the disk by opening or pausing lots of streams.** 5 GB is always left free (or a tenth of a small disk). As space runs low, less of each stream is kept; if that isn't enough, streams are stopped: paused ones first, then those of whoever has the most open. Recordings are never stopped.\n- Needs a 64-bit Linux server.",
         "targetAbi": "12.0.0.0",
