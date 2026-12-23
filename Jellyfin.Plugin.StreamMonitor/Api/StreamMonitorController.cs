@@ -19,6 +19,7 @@ public class StreamMonitorController : ControllerBase
     private readonly NowService _now;
     private readonly Tv.ChannelRegistrar _registrar;
     private readonly HistoryStore _history;
+    private readonly PlaybackStopper _stopper;
     private readonly ILogger<StreamMonitorController> _logger;
 
     public StreamMonitorController(
@@ -27,6 +28,7 @@ public class StreamMonitorController : ControllerBase
         NowService now,
         Tv.ChannelRegistrar registrar,
         HistoryStore history,
+        PlaybackStopper stopper,
         ILogger<StreamMonitorController> logger)
     {
         _sessions = sessions;
@@ -34,6 +36,7 @@ public class StreamMonitorController : ControllerBase
         _now = now;
         _registrar = registrar;
         _history = history;
+        _stopper = stopper;
         _logger = logger;
     }
 
@@ -95,7 +98,7 @@ public class StreamMonitorController : ControllerBase
             switch (req.Command)
             {
                 case "Stop":
-                    return Ok(new { Forced = await StopAsync(req.SessionId, ct).ConfigureAwait(false) });
+                    return Ok(new { Forced = await _stopper.StopAsync(req.SessionId, ct).ConfigureAwait(false) });
                 case "PlayPause":
                     await _sessions.SendPlaystateCommand(null, req.SessionId, new PlaystateRequest { Command = PlaystateCommand.PlayPause }, ct).ConfigureAwait(false);
                     break;
@@ -118,58 +121,6 @@ public class StreamMonitorController : ControllerBase
         }
 
         return Ok();
-    }
-
-    /// <summary>
-    /// Asks the app to stop. If it doesn't within a few seconds (it crashed or lost its connection, so Jellyfin still
-    /// lists a "ghost" stream), ends the playback on the server instead, which also closes any Live TV tuner stream.
-    /// Returns true when it had to do that.
-    /// </summary>
-    private async Task<bool> StopAsync(string sessionId, CancellationToken ct)
-    {
-        var session = _sessions.Sessions.FirstOrDefault(s => s.Id == sessionId);
-        var item = session?.FullNowPlayingItem;
-        if (session == null || item == null)
-        {
-            return false;
-        }
-
-        // Always ask the app first (even one that looks gone), so a quiet but working app stops normally.
-        if (session.SupportsRemoteControl)
-        {
-            try
-            {
-                await _sessions.SendPlaystateCommand(null, sessionId, new PlaystateRequest { Command = PlaystateCommand.Stop }, ct).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
-            {
-                _logger.LogDebug(ex, "Stop command to session {Session} failed; ending it on the server", sessionId);
-            }
-
-            for (var i = 0; i < 10; i++)
-            {
-                await Task.Delay(500, ct).ConfigureAwait(false);
-                var now = _sessions.Sessions.FirstOrDefault(s => s.Id == sessionId);
-                if (now?.FullNowPlayingItem == null || now.FullNowPlayingItem.Id != item.Id)
-                {
-                    return false;
-                }
-            }
-        }
-
-        var ps = session.PlayState;
-        _logger.LogInformation(
-            "Stream Monitor: {App} on {Device} ({User}) did not stop {Item}; ending the playback on the server",
-            session.Client, session.DeviceName, session.UserName, item.Name);
-        await _sessions.OnPlaybackStopped(new PlaybackStopInfo
-        {
-            SessionId = sessionId,
-            ItemId = item.Id,
-            PositionTicks = ps?.PositionTicks,
-            MediaSourceId = ps?.MediaSourceId,
-            LiveStreamId = ps?.LiveStreamId
-        }).ConfigureAwait(false);
-        return true;
     }
 
     public class StopRecordingRequest
