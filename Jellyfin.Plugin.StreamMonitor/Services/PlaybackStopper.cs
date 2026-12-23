@@ -54,6 +54,7 @@ public class PlaybackStopper
         }
 
         var ps = session.PlayState;
+        Activity.Add(ActivityKind.Stream, $"{session.UserName} on {session.DeviceName} {(session.SupportsRemoteControl ? "didn't stop when asked" : "can't be told to stop")}; ended on the server", item.Name);
         _logger.LogInformation(
             "Stream Monitor: {App} on {Device} ({User}) did not stop {Item}; ending the playback on the server",
             session.Client, session.DeviceName, session.UserName, item.Name);

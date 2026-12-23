@@ -74,6 +74,18 @@ public class StreamMonitorController : ControllerBase
     [HttpDelete("History/{id}")]
     public IActionResult DeleteHistory([FromRoute] string id) => Ok(new { Deleted = _history.Delete(id) });
 
+    /// <summary>What the plugin did (last 1000 entries), newer than <paramref name="after"/>.</summary>
+    [HttpGet("Activity")]
+    public IActionResult GetActivity([FromQuery] long after = 0) =>
+        Ok(Activity.Since(after).Select(e => new { e.Id, e.Time, Kind = e.Kind.ToString(), e.Channel, e.Message }));
+
+    [HttpPost("Activity/Clear")]
+    public IActionResult ClearActivity()
+    {
+        Activity.Clear();
+        return Ok();
+    }
+
     public class CommandRequest
     {
         public string SessionId { get; set; } = string.Empty;
@@ -98,6 +110,8 @@ public class StreamMonitorController : ControllerBase
             switch (req.Command)
             {
                 case "Stop":
+                    var stopping = _sessions.Sessions.FirstOrDefault(s => s.Id == req.SessionId);
+                    Activity.Add(ActivityKind.Stream, $"Stop pressed on the dashboard for {stopping?.UserName} on {stopping?.DeviceName}", stopping?.FullNowPlayingItem?.Name);
                     return Ok(new { Forced = await _stopper.StopAsync(req.SessionId, ct).ConfigureAwait(false) });
                 case "PlayPause":
                     await _sessions.SendPlaystateCommand(null, req.SessionId, new PlaystateRequest { Command = PlaystateCommand.PlayPause }, ct).ConfigureAwait(false);
@@ -116,6 +130,7 @@ public class StreamMonitorController : ControllerBase
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
         {
+            Activity.Add(ActivityKind.Error, $"Could not send {req.Command}: {ex.Message}");
             _logger.LogWarning(ex, "Stream Monitor could not send {Command} to session {Session}", req.Command, req.SessionId);
             return StatusCode(500, ex.Message);
         }
@@ -143,6 +158,7 @@ public class StreamMonitorController : ControllerBase
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
+            Activity.Add(ActivityKind.Error, $"Could not stop the recording: {ex.Message}");
             _logger.LogWarning(ex, "Stream Monitor could not stop recording {Timer}", req.TimerId);
             return StatusCode(500, ex.Message);
         }

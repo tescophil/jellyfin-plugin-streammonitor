@@ -141,7 +141,33 @@
         #StreamMonitorPage fieldset.verticalSection legend { font-size: 1.1em; font-weight: 600; padding: 0 .4em; }
         #StreamMonitorPage .sm-save button { margin: 0; }
         #StreamMonitorPage .sm-msg { margin-left: .8em; color: var(--sm-accent); }
+        #StreamMonitorPage .sm-activity { height: calc(100vh - 360px); min-height: 300px; overflow-y: auto; background: rgba(0,0,0,.35);
+            border: 1px solid var(--sm-line); border-radius: 8px; padding: .5em .2em; font-family: ui-monospace, Menlo, Consolas, monospace;
+            font-size: .85em; line-height: 1.5; }
+        #StreamMonitorPage .sm-logline { display: flex; gap: .8em; padding: .05em .7em; border-left: 3px solid transparent; }
+        #StreamMonitorPage .sm-logline:hover { background: rgba(128,128,128,.12); }
+        #StreamMonitorPage .sm-logline .t { opacity: .55; white-space: nowrap; }
+        #StreamMonitorPage .sm-logline .k { width: 6.6em; flex: none; font-weight: 700; text-transform: uppercase; font-size: .85em; padding-top: .1em; }
+        #StreamMonitorPage .sm-logline .c { opacity: .85; white-space: nowrap; width: 11em; max-width: 11em; overflow: hidden; text-overflow: ellipsis; flex: none; }
+        #StreamMonitorPage .sm-logline .m { flex: 1; word-break: break-word; }
+        #StreamMonitorPage .sm-logline.Info { border-left-color: #9aa0a6; } #StreamMonitorPage .sm-logline.Info .k { color: #9aa0a6; }
+        #StreamMonitorPage .sm-logline.Setup { border-left-color: #26c6da; } #StreamMonitorPage .sm-logline.Setup .k { color: #26c6da; }
+        #StreamMonitorPage .sm-logline.Recording { border-left-color: #e57373; } #StreamMonitorPage .sm-logline.Recording .k { color: #e57373; }
+        #StreamMonitorPage .sm-logline.Stream { border-left-color: #42a5f5; } #StreamMonitorPage .sm-logline.Stream .k { color: #42a5f5; }
+        #StreamMonitorPage .sm-logline.Cast { border-left-color: #ab47bc; } #StreamMonitorPage .sm-logline.Cast .k { color: #ce93d8; }
+        #StreamMonitorPage .sm-logline.Disk { border-left-color: #66bb6a; } #StreamMonitorPage .sm-logline.Disk .k { color: #66bb6a; }
+        #StreamMonitorPage .sm-logline.Warning { border-left-color: #ff9800; } #StreamMonitorPage .sm-logline.Warning .k { color: #ffb74d; }
+        #StreamMonitorPage .sm-logline.Error { border-left-color: #ef5350; background: rgba(239,83,80,.08); } #StreamMonitorPage .sm-logline.Error .k { color: #ff8a80; }
+        #StreamMonitorPage .sm-kinds { display: flex; flex-wrap: wrap; gap: .4em; margin-bottom: .7em; align-items: center; }
+        #StreamMonitorPage .sm-kind { border: 1px solid var(--sm-line); background: none; color: inherit; border-radius: 2em; padding: .2em .75em;
+            font-size: .82em; cursor: pointer; display: inline-flex; align-items: center; gap: .4em; }
+        #StreamMonitorPage .sm-kind i { width: .7em; height: .7em; border-radius: 50%; display: inline-block; }
+        #StreamMonitorPage .sm-kind.off { opacity: .4; }
         @media (max-width: 700px) {
+            #StreamMonitorPage .sm-logline { flex-wrap: wrap; gap: 0 .7em; padding: .35em .6em; border-bottom: 1px solid rgba(128,128,128,.12); }
+            #StreamMonitorPage .sm-logline .k { width: auto; }
+            #StreamMonitorPage .sm-logline .c { flex: 1 1 0; width: auto; max-width: none; min-width: 0; }
+            #StreamMonitorPage .sm-logline .m { flex: 0 0 100%; min-width: 0; }
             #StreamMonitorPage .sm-chips { margin-left: 0; }
             #StreamMonitorPage .sm-cpulegend .sm-sub { margin-left: 0; }
         }
@@ -162,6 +188,7 @@
 
             <div class="sm-tabs" role="tablist">
                 <button type="button" class="sm-tab active" data-tab="status">Status</button>
+                <button type="button" class="sm-tab" data-tab="log">Log</button>
                 <button type="button" class="sm-tab sm-adv" data-tab="display">Display</button>
                 <button type="button" class="sm-tab sm-adv" data-tab="livetv">Live TV</button>
                 <button type="button" class="sm-tab sm-adv" data-tab="cast">Cast</button>
@@ -235,6 +262,21 @@
                         </label>
                         <button id="histPrev" is="emby-button" type="button" class="raised"><span>&lsaquo; Prev</span></button>
                         <button id="histNext" is="emby-button" type="button" class="raised"><span>Next &rsaquo;</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ Log ============ -->
+            <div class="sm-panel" data-panel="log">
+                <div class="sm-card">
+                    <div class="sm-kinds" id="kindFilters"></div>
+                    <div id="activity" class="sm-activity"></div>
+                    <div class="sm-logbar" style="display:flex;flex-wrap:wrap;align-items:center;gap:.8em;margin-top:.6em">
+                        <label class="sm-sub"><input id="actFollow" type="checkbox" checked /> Keep scrolled to the newest</label>
+                        <span id="actCount" class="sm-sub"></span>
+                        <span style="flex:1"></span>
+                        <button id="btnCopyActivity" is="emby-button" type="button" class="raised"><span>Copy</span></button>
+                        <button id="btnClearActivity" is="emby-button" type="button" class="raised"><span>Clear</span></button>
                     </div>
                 </div>
             </div>
@@ -459,11 +501,91 @@
                 return from;
             }
 
+            // ---------- activity log ----------
+            var KINDS = [
+                { k: 'Stream', label: 'Streams', color: '#42a5f5' }, { k: 'Recording', label: 'Recordings', color: '#e57373' },
+                { k: 'Disk', label: 'Disk space', color: '#66bb6a' }, { k: 'Cast', label: 'Cast', color: '#ce93d8' },
+                { k: 'Setup', label: 'Setup', color: '#26c6da' },
+                { k: 'Warning', label: 'Warnings', color: '#ffb74d' }, { k: 'Error', label: 'Errors', color: '#ff8a80' }
+            ];
+            var hiddenKinds = {};
+            var actLines = [], actLast = 0, actPoll = null, ACT_MAX = 1000;
+            function pad(n) { return (n < 10 ? '0' : '') + n; }
+            function stamp(iso) {
+                var d = new Date(iso);
+                return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+            }
+            function actRow(e) {
+                var row = document.createElement('div');
+                row.className = 'sm-logline ' + e.Kind;
+                row.setAttribute('data-kind', e.Kind);
+                if (hiddenKinds[e.Kind]) { row.style.display = 'none'; }
+                [['t', stamp(e.Time)], ['k', e.Kind], ['c', e.Channel || ''], ['m', e.Message]].forEach(function (p) {
+                    var sp = document.createElement('span'); sp.className = p[0]; sp.textContent = p[1]; row.appendChild(sp);
+                });
+                if (e.Channel) { row.children[2].title = e.Channel; }
+                return row;
+            }
+            function buildKindFilters() {
+                var box = el('kindFilters');
+                box.innerHTML = '';
+                KINDS.forEach(function (x) {
+                    var b = document.createElement('button');
+                    b.type = 'button'; b.className = 'sm-kind' + (hiddenKinds[x.k] ? ' off' : '');
+                    var dot = document.createElement('i'); dot.style.background = x.color; b.appendChild(dot);
+                    b.appendChild(document.createTextNode(x.label));
+                    b.title = 'Show or hide ' + x.label.toLowerCase();
+                    b.addEventListener('click', function () {
+                        hiddenKinds[x.k] = !hiddenKinds[x.k];
+                        b.classList.toggle('off', !!hiddenKinds[x.k]);
+                        [].forEach.call(el('activity').querySelectorAll('[data-kind="' + x.k + '"]'), function (r) { r.style.display = hiddenKinds[x.k] ? 'none' : ''; });
+                    });
+                    box.appendChild(b);
+                });
+            }
+            function renderActivityCount() {
+                el('actCount').textContent = actLines.length + ' entr' + (actLines.length === 1 ? 'y' : 'ies') + ' (the last ' + ACT_MAX + ' are kept)';
+            }
+            function pollActivity() {
+                return api('StreamMonitor/Activity?after=' + actLast).then(function (list) {
+                    if (!list || !list.length) { renderActivityCount(); return; }
+                    var box = el('activity');
+                    var frag = document.createDocumentFragment();
+                    list.forEach(function (e) { actLast = Math.max(actLast, e.Id); actLines.push(e); frag.appendChild(actRow(e)); });
+                    box.appendChild(frag);
+                    while (actLines.length > ACT_MAX) { actLines.shift(); box.removeChild(box.firstChild); }
+                    if (el('actFollow').checked) { box.scrollTop = box.scrollHeight; }
+                    renderActivityCount();
+                }, function () { });
+            }
+            // Let the log fill the window: everything from its top edge down, less room for the buttons under it.
+            function sizeActivity() {
+                var box = el('activity');
+                if (!box.offsetParent) { return; }
+                var top = box.getBoundingClientRect().top;
+                box.style.height = Math.max(300, window.innerHeight - top - 90) + 'px';
+            }
+            window.addEventListener('resize', sizeActivity);
+            function startActivity() {
+                setTimeout(sizeActivity, 0);
+                if (!actPoll) { pollActivity(); actPoll = setInterval(pollActivity, 2000); }
+            }
+            function stopActivity() { if (actPoll) { clearInterval(actPoll); actPoll = null; } }
+            el('btnClearActivity').addEventListener('click', function () {
+                post('StreamMonitor/Activity/Clear').then(function () { actLines = []; el('activity').innerHTML = ''; renderActivityCount(); });
+            });
+            el('btnCopyActivity').addEventListener('click', function () {
+                var text = actLines.map(function (e) { return stamp(e.Time) + '  ' + e.Kind + '  ' + (e.Channel ? e.Channel + '  ' : '') + e.Message; }).join('\n');
+                if (navigator.clipboard) { navigator.clipboard.writeText(text); }
+            });
+            buildKindFilters();
+
             // ---------- tabs ----------
             function showTab(name) {
                 [].forEach.call(page.querySelectorAll('.sm-tab'), function (t) { t.classList.toggle('active', t.getAttribute('data-tab') === name); });
                 [].forEach.call(page.querySelectorAll('.sm-panel'), function (p) { p.classList.toggle('active', p.getAttribute('data-panel') === name); });
                 try { sessionStorage.setItem('smTab', name); } catch (e) { }
+                if (name === 'log') { startActivity(); } else { stopActivity(); }
                 if (name === 'livetv') { loadPreview(); }
                 if (name === 'cast') { castSetup(); }
             }
@@ -961,7 +1083,8 @@
                 var tab = 'status', adv = false;
                 try { tab = sessionStorage.getItem('smTab') || 'status'; adv = localStorage.getItem('smAdvanced') === '1'; } catch (e) { }
                 setAdvanced(adv);
-                showTab(adv && page.querySelector('.sm-panel[data-panel="' + tab + '"]') ? tab : 'status');
+                var button = page.querySelector('.sm-tab[data-tab="' + tab + '"]');
+                showTab(button && (adv || !button.classList.contains('sm-adv')) ? tab : 'status');
                 loadSizes();
                 loadConfig();
                 startNow();
@@ -971,6 +1094,7 @@
             });
             page.addEventListener('pagehide', function () {
                 stopNow();
+                stopActivity();
                 if (histTimer) { clearInterval(histTimer); histTimer = null; }
             });
         })();

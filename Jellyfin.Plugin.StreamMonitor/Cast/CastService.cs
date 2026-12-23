@@ -42,6 +42,7 @@ public class CastService
             {
                 _found = await _discovery.FindAsync(TimeSpan.FromSeconds(3), ct).ConfigureAwait(false);
                 _foundAt = DateTime.UtcNow;
+                Services.Activity.Add(Services.ActivityKind.Cast, $"Found {_found.Count} Cast device{(_found.Count == 1 ? string.Empty : "s")} on the network");
                 _logger.LogInformation("Cast: found {Count} device(s) on the network", _found.Count);
             }
         }
@@ -277,6 +278,7 @@ public class CastService
             await Task.Delay(TimeSpan.FromSeconds(result == NoAnswer ? 0.5 : 2), ct).ConfigureAwait(false);
         }
 
+        Services.Activity.Add(Services.ActivityKind.Cast, $"Casting to {host}", title);
         _logger.LogInformation("Cast: {Title} sent to {Host}:{Port}", title, host, port);
     }
 
@@ -379,6 +381,7 @@ public class CastService
             return false;
         }
 
+        Services.Activity.Add(Services.ActivityKind.Cast, $"Stopping the cast to {host}");
         await c.SendAsync("receiver-0", CastClient.NsReceiver, new JsonObject
         {
             ["type"] = "STOP",

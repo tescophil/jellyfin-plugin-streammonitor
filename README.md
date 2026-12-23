@@ -88,6 +88,12 @@ When an app crashes or loses its connection, Jellyfin can keep listing what it w
 marks those lines **Not responding** after five minutes without contact; pressing **Stop** on one asks the app to stop and, if it doesn't, ends the
 stream on the server (closing any Live TV tuner stream it held).
 
+## Log
+
+The Log tab shows the last 1000 things the plugin saw or did: streams starting, stopping and pausing, how each is sent
+(and a warning when one that was copied starts being re-encoded), recordings, disk space freed, casting and any problems.
+It is kept in memory, so it starts again when Jellyfin restarts; the main events are in Jellyfin's own log too.
+
 ## Settings
 
 Press **Show advanced** at the top right of the page for the settings tabs: Display, Live TV, Cast and Stream Management.

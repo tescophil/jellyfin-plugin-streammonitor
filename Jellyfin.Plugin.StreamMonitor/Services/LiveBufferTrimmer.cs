@@ -47,6 +47,7 @@ public sealed partial class LiveBufferTrimmer : BackgroundService
     private static readonly TimeSpan Everything = TimeSpan.FromDays(3650);
     private static readonly TimeSpan NearFloor = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan AtFloor = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan ReportEvery = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan QuietFor = TimeSpan.FromHours(1);
     private static readonly TimeSpan ForgetViewer = TimeSpan.FromMinutes(5);
 
@@ -62,6 +63,8 @@ public sealed partial class LiveBufferTrimmer : BackgroundService
     private long _lastPass;
     private bool _cannotTrim;
     private long _quietUntil;
+    private long _freed;
+    private long _lastReport;
     private Space _space;
 
     public LiveBufferTrimmer(IServerConfigurationManager config, IMediaSourceManager sources, ISessionManager sessions, ILiveTvManager liveTv, ITranscodeManager transcodes, PlaybackStopper stopper, ILogger<LiveBufferTrimmer> logger)
@@ -96,6 +99,7 @@ public sealed partial class LiveBufferTrimmer : BackgroundService
             }
             catch (Exception ex)
             {
+                Activity.Add(ActivityKind.Error, "Could not free old Live TV data: " + ex.Message);
                 _logger.LogWarning(ex, "Could not free old Live TV data; trying again shortly");
             }
         }
@@ -121,6 +125,7 @@ public sealed partial class LiveBufferTrimmer : BackgroundService
         if (space > _space && now >= _quietUntil)
         {
             _quietUntil = now + (long)QuietFor.TotalMilliseconds;
+            Activity.Add(ActivityKind.Warning, $"Only {Size(free)} free; keeping {Kept(string.Empty, space, minutes).TotalMinutes:0} minutes of each live stream, even for paused viewers");
             _logger.LogWarning(
                 "Only {Free:0.0} GB free where Live TV is kept; keeping the last {Minutes:0} minutes of each stream, even for paused viewers",
                 free / (double)Gigabyte,
@@ -156,12 +161,15 @@ public sealed partial class LiveBufferTrimmer : BackgroundService
             data[id] = data.GetValueOrDefault(id) + DeleteSegments(folder, prefix, extension, Keep(id));
         }
 
+        Report(now, data.Count, data.Values.Sum(), free);
+
         // The minute allows for a pause being counted a little long.
         var lost = _viewers.Where(p => p.Value is var v && v.Paused && v.StreamId != null && open.Contains(v.StreamId)
             && v.Behind > Keep(v.StreamId) + TimeSpan.FromMinutes(1)).ToList();
         foreach (var (key, v) in lost)
         {
             _viewers.Remove(key);
+            Activity.Add(ActivityKind.Disk, $"{v.Name} paused for longer than Live TV can be kept; stopping", v.Channel);
             _logger.LogInformation("{Who} paused Live TV for longer than it can be kept; stopping it", v.Name);
         }
 
@@ -172,6 +180,36 @@ public sealed partial class LiveBufferTrimmer : BackgroundService
             await StopOneAsync(data, ct).ConfigureAwait(false);
         }
     }
+
+    /// <summary>Adds up what was freed in the Log tab now and then, rather than a line for every pass.</summary>
+    private void Report(long now, int streams, long held, long free)
+    {
+        if (_lastReport == 0)
+        {
+            _lastReport = now;
+        }
+
+        if (now - _lastReport < ReportEvery.TotalMilliseconds)
+        {
+            return;
+        }
+
+        if (_freed > 0)
+        {
+            Activity.Add(ActivityKind.Disk, $"Freed {Size(_freed)} in the last {TimeSpan.FromMilliseconds(now - _lastReport).TotalMinutes:0} minutes; {(streams == 0 ? string.Empty : $"{streams} live stream{(streams == 1 ? " uses" : "s use")} {Size(held)}, ")}{Size(free)} free");
+        }
+
+        _freed = 0;
+        _lastReport = now;
+    }
+
+    private static string Size(long bytes) => bytes >= Gigabyte
+        ? (bytes / (double)Gigabyte).ToString("0.0", CultureInfo.InvariantCulture) + " GB"
+        : (bytes / (1024 * 1024)).ToString(CultureInfo.InvariantCulture) + " MB";
+
+    /// <summary>The channel a live stream is showing, when a known viewer says so.</summary>
+    private string? Name(string streamId) => _viewers.Values
+        .FirstOrDefault(v => string.Equals(v.StreamId, streamId, StringComparison.OrdinalIgnoreCase))?.Channel;
 
     private TimeSpan Kept(string streamId, Space space, int minutes)
     {
@@ -215,6 +253,10 @@ public sealed partial class LiveBufferTrimmer : BackgroundService
             return;
         }
 
+        Activity.Add(
+            ActivityKind.Warning,
+            $"The disk is still nearly full; stopping this stream ({(pick.Viewers.Count == 0 ? "nobody known to be watching" : string.Join(", ", pick.Viewers.Select(v => v.Name)))})",
+            Name(pick.Stream.UniqueId));
         _logger.LogWarning(
             "The disk is still nearly full; stopping live stream {Name} ({Who})",
             pick.Stream.MediaSource.Name ?? pick.Stream.UniqueId,
@@ -274,10 +316,12 @@ public sealed partial class LiveBufferTrimmer : BackgroundService
             if (error is Eopnotsupp or Enosys)
             {
                 _cannotTrim = true;
+                Activity.Add(ActivityKind.Warning, "This disk can't free part of a file, so live streams keep growing until they are closed");
                 _logger.LogWarning("The disk holding {Folder} can't free part of a file, so Live TV streams keep growing there until they are closed", Path.GetDirectoryName(path));
             }
             else if (error != Enoent)
             {
+                Activity.Add(ActivityKind.Warning, $"Could not free the old part of this stream (error {error})", Name(id));
                 _logger.LogWarning("Could not free the old part of {Path} (error {Error})", path, error);
             }
 
@@ -286,9 +330,11 @@ public sealed partial class LiveBufferTrimmer : BackgroundService
 
         if (b.Freed == 0)
         {
+            Activity.Add(ActivityKind.Disk, $"Freeing the old part as it plays, keeping {Math.Round(keep.TotalMinutes)} minutes", Name(id));
             _logger.LogInformation("Freeing the old part of live stream {Id} as it plays, keeping {Minutes} minutes", id, Math.Round(keep.TotalMinutes));
         }
 
+        _freed += end - b.Freed;
         b.Freed = end;
 
         // Never before the last cut: a later pause may need the moments in between.
@@ -317,7 +363,9 @@ public sealed partial class LiveBufferTrimmer : BackgroundService
 
             try
             {
+                var size = f.Length;
                 f.Delete();
+                _freed += size;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -397,6 +445,7 @@ public sealed partial class LiveBufferTrimmer : BackgroundService
             v.DeviceId = s.DeviceId;
             v.UserId = s.UserId;
             v.ChannelId = item.Id;
+            v.Channel = item.Name;
             v.Name = $"{s.UserName} on {s.DeviceName}";
             v.Seen = now;
         }
@@ -482,6 +531,8 @@ public sealed partial class LiveBufferTrimmer : BackgroundService
         public Guid UserId { get; set; }
 
         public Guid ChannelId { get; set; }
+
+        public string? Channel { get; set; }
 
         public string Name { get; set; } = string.Empty;
 
