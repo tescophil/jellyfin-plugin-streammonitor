@@ -82,6 +82,19 @@ close the page. While casting, the button shows the device and a **Stop casting*
       url: "http://192.168.1.10:8096/StreamMonitor/tv/cast?key=KEY&device=Living%20Room%20TV"
   ```
 
+## Refresh all Live TV, one at a time
+
+If you use the BBC TV, Pluto TV or Plex TV plugins, the scheduled task **Refresh all Live TV, one at a time** runs their
+refresh tasks one after another and then Jellyfin's Refresh Guide.
+
+- The order comes from the plugins' duplicate check priority lists, read each time: a plugin goes after the ones its own
+  list puts higher, so it checks against their newest results. The Log tab shows the order, how long each took, and a
+  warning if the lists contradict each other.
+- If one fails, the rest still run. Plugins that aren't installed are skipped. A refresh that is already running is
+  waited for.
+- It has no schedule to begin with. Add a daily trigger under **Dashboard > Scheduled Tasks**, and remove the daily
+  triggers of the plugins' own refresh tasks and of Refresh Guide, or they run twice.
+
 ## Stuck streams
 
 When an app crashes or loses its connection, Jellyfin can keep listing what it was playing for a while. The page
@@ -131,7 +144,7 @@ Builds are published for Jellyfin 12.x and 10.11.x; Jellyfin picks the right one
 
 ## Building
 
-`./build.sh 1.0.0.12 12` or `./build.sh 1.0.0.11 10.11` (needs the .NET 10 SDK). See [docs/releasing.md](docs/releasing.md).
+`./build.sh 1.0.0.12 12` or `./build.sh 1.0.0.11 10.11` (needs the .NET 10 SDK). Tests: `dotnet test tests`. See [docs/releasing.md](docs/releasing.md).
 
 ## Licence
 
