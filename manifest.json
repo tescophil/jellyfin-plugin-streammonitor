@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.5.0.12",
+        "changelog": "- **A task that refreshes all Live TV, one at a time.** \"Refresh all Live TV, one at a time\" runs the refresh tasks of the BBC TV, Pluto TV and Plex TV plugins one after another, then Jellyfin's Refresh Guide, so they no longer need separate times with gaps in between.\n- The order comes from the plugins' duplicate check priority lists: each plugin goes after the ones its own list puts higher. If the lists contradict each other, the Log tab says so.\n- If one plugin fails, the rest still run. Plugins that aren't installed are skipped.\n- It has no schedule to begin with. Give it one under Dashboard > Scheduled Tasks, and remove the daily triggers of the plugins' own refresh tasks and of Refresh Guide.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.5.0/stream-monitor_1.5.0.12.zip",
+        "checksum": "15d3d5e8bd6911346ea58c82a746b75f",
+        "timestamp": "2026-12-25T08:12:58Z"
+      },
+      {
+        "version": "1.5.0.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **A task that refreshes all Live TV, one at a time.** \"Refresh all Live TV, one at a time\" runs the refresh tasks of the BBC TV, Pluto TV and Plex TV plugins one after another, then Jellyfin's Refresh Guide, so they no longer need separate times with gaps in between.\n- The order comes from the plugins' duplicate check priority lists: each plugin goes after the ones its own list puts higher. If the lists contradict each other, the Log tab says so.\n- If one plugin fails, the rest still run. Plugins that aren't installed are skipped.\n- It has no schedule to begin with. Give it one under Dashboard > Scheduled Tasks, and remove the daily triggers of the plugins' own refresh tasks and of Refresh Guide.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.5.0/stream-monitor_1.5.0.11.zip",
+        "checksum": "7b39591e6817d14df1e531a088140d12",
+        "timestamp": "2026-12-25T08:12:58Z"
+      },
+      {
         "version": "1.4.0.12",
         "changelog": "- **A Log tab**, like the other plugins: streams starting, stopping and pausing, recordings, casting, disk space freed, and any problems, with buttons to show or hide each kind.\n- It says how each stream is sent, and **warns when one that was being copied starts being re-encoded**, which uses much more CPU.\n- A total of the disk space freed is added every 15 minutes while there is something to free.",
         "targetAbi": "12.0.0.0",
