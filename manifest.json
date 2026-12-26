@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.6.0.12",
+        "changelog": "- **Ended programmes are cleared out of the guide every hour** (Jellyfin 12). The new scheduled task \"Clear ended programmes out of the guide\" deletes programmes that ended over an hour ago, from every tuner. Jellyfin's own guide refresh deletes them one at a time, which can take over an hour on a small server.\n- It deletes 100 at a time with a pause in between, so nothing else waits long for the database, and there is no big clear-out left for the night.\n- It is skipped while Live TV is refreshing. \"Refresh all Live TV, one at a time\" clears the last few itself, just before Jellyfin's guide refresh.\n- The Log tab shows how many were cleared, how long it took, and the longest the database was busy.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.6.0/stream-monitor_1.6.0.12.zip",
+        "checksum": "6b221d154bee4be5ca89b0277927a8ee",
+        "timestamp": "2026-12-26T07:51:22Z"
+      },
+      {
+        "version": "1.6.0.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **Ended programmes are cleared out of the guide every hour** (Jellyfin 12). The new scheduled task \"Clear ended programmes out of the guide\" deletes programmes that ended over an hour ago, from every tuner. Jellyfin's own guide refresh deletes them one at a time, which can take over an hour on a small server.\n- It deletes 100 at a time with a pause in between, so nothing else waits long for the database, and there is no big clear-out left for the night.\n- It is skipped while Live TV is refreshing. \"Refresh all Live TV, one at a time\" clears the last few itself, just before Jellyfin's guide refresh.\n- The Log tab shows how many were cleared, how long it took, and the longest the database was busy.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.6.0/stream-monitor_1.6.0.11.zip",
+        "checksum": "e00f211eca0defe64716fed033b3b4ce",
+        "timestamp": "2026-12-26T07:51:22Z"
+      },
+      {
         "version": "1.5.0.12",
         "changelog": "- **A task that refreshes all Live TV, one at a time.** \"Refresh all Live TV, one at a time\" runs the refresh tasks of the BBC TV, Pluto TV and Plex TV plugins one after another, then Jellyfin's Refresh Guide, so they no longer need separate times with gaps in between.\n- The order comes from the plugins' duplicate check priority lists: each plugin goes after the ones its own list puts higher. If the lists contradict each other, the Log tab says so.\n- If one plugin fails, the rest still run. Plugins that aren't installed are skipped.\n- It has no schedule to begin with. Give it one under Dashboard > Scheduled Tasks, and remove the daily triggers of the plugins' own refresh tasks and of Refresh Guide.",
         "targetAbi": "12.0.0.0",
