@@ -27,7 +27,10 @@ public class ClearEndedTask : IScheduledTask
 
     public string Name => "Clear ended programmes out of the guide";
 
-    public string Key => "LiveTvClearEnded";
+    /// <summary>The task's key. The Guide Management tab looks for it too.</summary>
+    internal const string TaskKey = "LiveTvClearEnded";
+
+    public string Key => TaskKey;
 
     public string Description =>
         "Deletes programmes that ended over an hour ago from Jellyfin's guide, in bulk, so that Refresh Guide doesn't have to delete them one by one. Skipped while Live TV is refreshing.";
@@ -58,7 +61,7 @@ public class ClearEndedTask : IScheduledTask
         {
             var message = string.Create(
                 CultureInfo.InvariantCulture,
-                $"Cleared {removed} ended programmes out of the guide in {took.TotalSeconds:0.0} seconds (database busy for at most {longest.TotalSeconds:0.0} at a time)");
+                $"Cleared {removed} ended programmes out of the guide in {took.TotalSeconds:0.0} seconds (database busy for at most {longest.TotalSeconds:0.0} seconds at a time)");
             logger.LogInformation("{Message}", message);
             Activity.Add(ActivityKind.Info, message);
         }

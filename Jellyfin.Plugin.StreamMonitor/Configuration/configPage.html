@@ -193,6 +193,7 @@
                 <button type="button" class="sm-tab sm-adv" data-tab="livetv">Live TV</button>
                 <button type="button" class="sm-tab sm-adv" data-tab="cast">Cast</button>
                 <button type="button" class="sm-tab sm-adv" data-tab="streams">Stream Management</button>
+                <button type="button" class="sm-tab sm-adv" data-tab="guide">Guide Management</button>
                 <button type="button" id="btnAdvanced" class="sm-advtoggle"><span class="material-icons tune" aria-hidden="true"></span><span id="advLabel">Show advanced</span></button>
             </div>
 
@@ -382,6 +383,38 @@
                             <input id="MinFreeGb" is="emby-input" type="number" min="0" max="1000" />
                             <div class="fieldDescription">So nobody can fill the disk by opening or pausing lots of streams. When space runs low, less of each
                                 stream is kept, including for paused viewers; if that isn't enough, streams are stopped: paused ones first, then those of whoever has the most open.</div>
+                        </div>
+                    </fieldset>
+                    <div class="sm-save"><button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button></div>
+                </div>
+                <div class="sm-panel" data-panel="guide">
+                    <fieldset class="verticalSection">
+                        <legend>Ended programmes</legend>
+                        <p class="fieldDescription" style="margin-top:0">Jellyfin's guide refresh deletes programmes that have ended one at a time, which
+                            can take over an hour with a lot of channels. This clears them out in bulk through the day instead, so there is little left
+                            for the refresh to delete. Recordings are not affected.</p>
+                        <p id="guideMissing" class="fieldDescription" hidden>This needs Jellyfin 12.</p>
+                        <div class="checkboxContainer">
+                            <label class="emby-checkbox-label"><input id="ClearEnded" type="checkbox" is="emby-checkbox" /><span>Clear ended programmes out of the guide</span></label>
+                        </div>
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="ClearEvery">How often</label>
+                            <select id="ClearEvery" is="emby-select">
+                                <option value="30">Every 30 minutes</option>
+                                <option value="60">Every hour</option>
+                                <option value="120">Every 2 hours</option>
+                                <option value="180">Every 3 hours</option>
+                                <option value="240">Every 4 hours</option>
+                                <option value="360">Every 6 hours</option>
+                                <option value="720">Every 12 hours</option>
+                                <option value="custom" id="ClearCustom" hidden disabled>As set in Scheduled Tasks</option>
+                            </select>
+                            <div class="fieldDescription">More often means less to delete each time, so the database is busy for shorter. Programmes stay in the
+                                guide for an hour after they end. It is skipped while Live TV is refreshing.</div>
+                        </div>
+                        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.8em">
+                            <button id="btnClearEnded" is="emby-button" type="button" class="raised" style="margin:0"><span>Clear now</span></button>
+                            <span id="clearState" class="sm-sub" role="status"></span>
                         </div>
                     </fieldset>
                     <div class="sm-save"><button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button></div>
@@ -588,6 +621,7 @@
                 if (name === 'log') { startActivity(); } else { stopActivity(); }
                 if (name === 'livetv') { loadPreview(); }
                 if (name === 'cast') { castSetup(); }
+                if (name === 'guide') { showLastClear(); }
             }
             [].forEach.call(page.querySelectorAll('.sm-tab'), function (t) {
                 t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); });
@@ -1029,6 +1063,64 @@
                     showCastUrls();
                 });
             }
+
+            // ---------- guide management ----------
+            // The scheduled task's own trigger is the setting, so this tab and Dashboard > Scheduled Tasks always agree.
+            var clearTask = null, clearShown = null, TICKS_PER_MINUTE = 600000000;
+            function clearChoice() { return el('ClearEnded').checked ? el('ClearEvery').value : 'off'; }
+            function syncClear() { el('ClearEvery').disabled = !clearTask || !el('ClearEnded').checked; }
+            function loadClearTask() {
+                return api('ScheduledTasks').then(function (list) {
+                    clearTask = (list || []).filter(function (t) { return t.Key === 'LiveTvClearEnded'; })[0] || null;
+                    el('guideMissing').hidden = !!clearTask;
+                    el('ClearEnded').disabled = el('btnClearEnded').disabled = !clearTask;
+                    var triggers = clearTask ? clearTask.Triggers || [] : [];
+                    var minutes = triggers.length === 1 && triggers[0].Type === 'IntervalTrigger' ? String(triggers[0].IntervalTicks / TICKS_PER_MINUTE) : '';
+                    var known = [].some.call(el('ClearEvery').options, function (o) { return o.value === minutes; });
+                    var custom = triggers.length > 0 && !known;
+                    el('ClearCustom').hidden = el('ClearCustom').disabled = !custom;
+                    el('ClearEnded').checked = triggers.length > 0;
+                    el('ClearEvery').value = custom ? 'custom' : known ? minutes : '60';
+                    clearShown = clearChoice();
+                    syncClear();
+                }, function () { clearShown = null; });
+            }
+            function saveClearTask() {
+                var choice = clearChoice();
+                if (!clearTask || clearShown === null || choice === clearShown || choice === 'custom') { return Promise.resolve(); }
+                var triggers = choice === 'off' ? [] : [{ Type: 'IntervalTrigger', IntervalTicks: parseInt(choice, 10) * TICKS_PER_MINUTE }];
+                return post('ScheduledTasks/' + clearTask.Id + '/Triggers', triggers).then(loadClearTask);
+            }
+            function lastClear() {
+                return api('StreamMonitor/Activity?after=0').then(function (list) {
+                    return (list || []).filter(function (e) { return /^Cleared \d+ ended programmes/.test(e.Message); }).pop() || null;
+                });
+            }
+            function showLastClear() {
+                lastClear().then(function (e) { el('clearState').textContent = e ? 'Last time: ' + stamp(e.Time) + '. ' + e.Message + '.' : ''; }, function () { });
+            }
+            function waitForClear(before) {
+                api('ScheduledTasks/' + clearTask.Id).then(function (t) {
+                    if (t.State !== 'Idle') {
+                        el('clearState').textContent = 'Clearing' + (t.CurrentProgressPercentage ? ' (' + Math.round(t.CurrentProgressPercentage) + '%)' : '') + '...';
+                        setTimeout(function () { waitForClear(before); }, 1000);
+                        return;
+                    }
+                    el('btnClearEnded').disabled = false;
+                    lastClear().then(function (e) {
+                        el('clearState').textContent = e && e.Id !== before ? e.Message + '.' : 'Nothing was cleared: no programmes to clear, or Live TV is refreshing.';
+                    });
+                }, function () { el('btnClearEnded').disabled = false; el('clearState').textContent = 'Could not see how it went. Look at the Log tab.'; });
+            }
+            el('ClearEnded').addEventListener('change', syncClear);
+            el('btnClearEnded').addEventListener('click', function () {
+                el('btnClearEnded').disabled = true;
+                el('clearState').textContent = 'Clearing...';
+                lastClear().then(function (e) {
+                    return post('ScheduledTasks/Running/' + clearTask.Id).then(function () { setTimeout(function () { waitForClear(e ? e.Id : 0); }, 700); });
+                }).then(null, function () { el('btnClearEnded').disabled = false; el('clearState').textContent = 'Could not start it.'; });
+            });
+
             var previewUrl = null;
             function loadPreview() {
                 ApiClient.fetch({ url: ApiClient.getUrl('StreamMonitor/tv/preview.png'), type: 'GET' }).then(function (res) {
@@ -1065,7 +1157,9 @@
                     c.ChannelHeight = parseInt(el('ChannelHeight').value, 10) || 720;
                     c.ServerBaseUrl = el('ServerBaseUrl').value.trim();
                     c.CastDevices = el('CastDevices').value.trim();
-                    ApiClient.updatePluginConfiguration(pluginId, c).then(function (result) {
+                    saveClearTask().then(null, function () { toast('Could not save how often to clear the guide.'); }).then(function () {
+                        return ApiClient.updatePluginConfiguration(pluginId, c);
+                    }).then(function (result) {
                         Dashboard.processPluginConfigurationUpdateResult(result);
                         restartNow();
                         if (castLoaded) { castDevices = null; findCastDevices(false); }
@@ -1087,6 +1181,7 @@
                 showTab(button && (adv || !button.classList.contains('sm-adv')) ? tab : 'status');
                 loadSizes();
                 loadConfig();
+                loadClearTask();
                 startNow();
                 loadHistory();
                 loadCastCurrent();
