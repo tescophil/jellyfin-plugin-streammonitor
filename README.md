@@ -95,6 +95,17 @@ refresh tasks one after another and then Jellyfin's Refresh Guide.
 - It has no schedule to begin with. Add a daily trigger under **Dashboard > Scheduled Tasks**, and remove the daily
   triggers of the plugins' own refresh tasks and of Refresh Guide, or they run twice.
 
+## Hourly guide clear-out
+
+On Jellyfin 12, the scheduled task **Clear ended programmes out of the guide** runs every hour. It deletes programmes that
+ended over an hour ago, from every tuner, in bulk. Jellyfin's Refresh Guide would delete the same ones, but one at a time,
+which can take over an hour on a small server.
+
+- It deletes 100 at a time with a pause in between, so nothing else waits long for the database.
+- It is skipped while the guide or one of the Live TV plugins is refreshing.
+- Recordings are not touched.
+- To change how often it runs, or stop it, edit its trigger under **Dashboard > Scheduled Tasks**.
+
 ## Stuck streams
 
 When an app crashes or loses its connection, Jellyfin can keep listing what it was playing for a while. The page
