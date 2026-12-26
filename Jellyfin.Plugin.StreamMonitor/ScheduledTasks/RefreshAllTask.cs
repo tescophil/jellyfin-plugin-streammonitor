@@ -116,6 +116,12 @@ public class RefreshAllTask : IScheduledTask
 #if JELLYFIN_10_11
         await Task.CompletedTask.ConfigureAwait(false);
 #else
+        // Without a trigger it is turned off.
+        if (Find(ClearEndedTask.TaskKey) is not { Triggers.Count: > 0 })
+        {
+            return;
+        }
+
         try
         {
             await ClearEndedTask.RunAsync(_library, _logger, null, cancellationToken).ConfigureAwait(false);

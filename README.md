@@ -104,7 +104,10 @@ which can take over an hour on a small server.
 - It deletes 100 at a time with a pause in between, so nothing else waits long for the database.
 - It is skipped while the guide or one of the Live TV plugins is refreshing.
 - Recordings are not touched.
-- To change how often it runs, or stop it, edit its trigger under **Dashboard > Scheduled Tasks**.
+- Turn it off, change how often it runs (30 minutes to 12 hours) or run it now on the **Guide Management** tab (**Show
+  advanced**). That tab sets the task's own trigger, so changing it under **Dashboard > Scheduled Tasks** is the same thing.
+- When it is off, "Refresh all Live TV, one at a time" doesn't clear them either. The TV plugins still clear out their own
+  after their refresh.
 
 ## Stuck streams
 
@@ -120,7 +123,7 @@ It is kept in memory, so it starts again when Jellyfin restarts; the main events
 
 ## Settings
 
-Press **Show advanced** at the top right of the page for the settings tabs: Display, Live TV, Cast and Stream Management.
+Press **Show advanced** at the top right of the page for the settings tabs: Display, Live TV, Cast, Stream Management and Guide Management.
 Save on any of them saves them all.
 
 On the Display tab: how many days of history to keep (90), the most entries kept (5000), plays shorter
