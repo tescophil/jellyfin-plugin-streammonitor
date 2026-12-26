@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Jellyfin.Plugin.StreamMonitor.Services;
 using MediaBrowser.Common.Configuration;
+using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.LiveTv;
 using MediaBrowser.Model.Tasks;
 using Microsoft.Extensions.Logging;
@@ -14,6 +15,7 @@ namespace Jellyfin.Plugin.StreamMonitor.ScheduledTasks;
 /// </summary>
 public class RefreshAllTask : IScheduledTask
 {
+    private const string TaskKey = "LiveTvRefreshAll";
     private const string GuideTaskKey = "RefreshGuide";
 
     /// <summary>The plugins it knows, in the default priority order. Name: as in the priority lists.</summary>
@@ -27,19 +29,21 @@ public class RefreshAllTask : IScheduledTask
     private readonly ITaskManager _tasks;
     private readonly IConfigurationManager _config;
     private readonly IApplicationPaths _paths;
+    private readonly ILibraryManager _library;
     private readonly ILogger<RefreshAllTask> _logger;
 
-    public RefreshAllTask(ITaskManager tasks, IConfigurationManager config, IApplicationPaths paths, ILogger<RefreshAllTask> logger)
+    public RefreshAllTask(ITaskManager tasks, IConfigurationManager config, IApplicationPaths paths, ILibraryManager library, ILogger<RefreshAllTask> logger)
     {
         _tasks = tasks;
         _config = config;
         _paths = paths;
+        _library = library;
         _logger = logger;
     }
 
     public string Name => "Refresh all Live TV, one at a time";
 
-    public string Key => "LiveTvRefreshAll";
+    public string Key => TaskKey;
 
     public string Description =>
         "Refreshes the BBC TV, Pluto TV and Plex TV plugins one after another, highest in the duplicate check's priority list first, and then Jellyfin's guide.";
@@ -93,6 +97,7 @@ public class RefreshAllTask : IScheduledTask
         }
 
         await IdleAsync(guide, cancellationToken).ConfigureAwait(false);
+        await ClearEndedAsync(cancellationToken).ConfigureAwait(false);
         DropSavedGuides();
         var result = await RunAsync(guide, "Jellyfin's guide", progress, 50, 50, cancellationToken).ConfigureAwait(false);
         progress.Report(100);
@@ -100,6 +105,26 @@ public class RefreshAllTask : IScheduledTask
         {
             throw new InvalidOperationException("Jellyfin's guide refresh did not finish: " + result);
         }
+    }
+
+    /// <summary>Whether a task is one of those that change the guide: this one, a plugin's, or Jellyfin's own.</summary>
+    internal static bool WritesGuide(string key) => key is TaskKey or GuideTaskKey || Known.Any(k => k.TaskKey == key);
+
+    /// <summary>The programmes that ended since the last hourly clear-out, before Jellyfin deletes them one at a time.</summary>
+    private async Task ClearEndedAsync(CancellationToken cancellationToken)
+    {
+#if JELLYFIN_10_11
+        await Task.CompletedTask.ConfigureAwait(false);
+#else
+        try
+        {
+            await ClearEndedTask.RunAsync(_library, _logger, null, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "Could not clear the ended programmes out of the guide; Jellyfin's guide refresh will do it");
+        }
+#endif
     }
 
     private IScheduledTaskWorker? Find(string key) =>
