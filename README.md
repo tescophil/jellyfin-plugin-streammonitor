@@ -154,6 +154,12 @@ on a normal Linux install), so updating the plugin keeps it.
 2. Install **Stream Monitor** from the catalogue and restart Jellyfin.
 3. Open **Stream Monitor** from the dashboard menu.
 
+**Want the other plugins too?** Use this address instead, in the same place. It lists Stream Monitor together with BBC TV, Pluto TV, Plex TV, Now and Next and WhisperSubs, so one repository covers them all ([jellyfin-plugins](https://github.com/tescophil/jellyfin-plugins)):
+
+```
+https://raw.githubusercontent.com/tescophil/jellyfin-plugins/main/manifest.json
+```
+
 Builds are published for Jellyfin 12.x and 10.11.x; Jellyfin picks the right one.
 
 ## Building
