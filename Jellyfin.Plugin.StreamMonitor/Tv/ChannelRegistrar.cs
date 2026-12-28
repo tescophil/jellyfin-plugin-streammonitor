@@ -218,7 +218,8 @@ public class ChannelRegistrar : IHostedService
     /// Jellyfin checks a Live TV stream the first time it is played and keeps what it found (picture size, codecs,
     /// estimated bitrate) in cache/mediainfo for good, so after a picture size change it would go on describing the
     /// channel at the old size. Deletes Jellyfin's saved details of this channel's stream, recognised by what only
-    /// this channel sends: H.264 at 5 frames per second, 1280x720 or 1920x1080, with AAC sound. The next time the
+    /// this channel sends: H.264 at 5 frames per second (25 when Jellyfin only checked its head start, which another
+    /// channel can match too; that one is just checked again), 1280x720 or 1920x1080, with AAC sound. The next time the
     /// channel is played Jellyfin checks it again (that first start takes a few seconds longer).
     /// </summary>
     private void ClearProbeCache()
@@ -273,7 +274,7 @@ public class ChannelRegistrar : IHostedService
                 var fps = Math.Max(Num(st, "RealFrameRate"), Num(st, "AverageFrameRate"));
                 var h = Num(st, "Height");
                 var w = Num(st, "Width");
-                video = Math.Abs(fps - 5) < 0.01 && ((w == 1280 && h == 720) || (w == 1920 && h == 1080));
+                video = (Math.Abs(fps - 5) < 0.01 || Math.Abs(fps - 25) < 0.01) && ((w == 1280 && h == 720) || (w == 1920 && h == 1080));
             }
             else if ((type == "Audio" || type == "0") && codec.Equals("aac", StringComparison.OrdinalIgnoreCase))
             {
