@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.9.1.12",
+        "changelog": "- **A new channel no longer shows as Stopping, vanishes and comes back.** When a stream is being repackaged or transcoded (as on phones), Jellyfin only handles \"the old channel stopped\" once the conversion has ended, often after the new channel has started, and then clears the new channel by mistake until the app's next report up to 10 seconds later. The monitor now keeps what was reported as started until that same stream is reported as stopped.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.9.1/stream-monitor_1.9.1.12.zip",
+        "checksum": "a66a252bdbec4352b21c18dba6c5dcb0",
+        "timestamp": "2026-12-28T10:59:13Z"
+      },
+      {
+        "version": "1.9.1.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **A new channel no longer shows as Stopping, vanishes and comes back.** When a stream is being repackaged or transcoded (as on phones), Jellyfin only handles \"the old channel stopped\" once the conversion has ended, often after the new channel has started, and then clears the new channel by mistake until the app's next report up to 10 seconds later. The monitor now keeps what was reported as started until that same stream is reported as stopped.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.9.1/stream-monitor_1.9.1.11.zip",
+        "checksum": "e4c36efdf35d3be2a7de57f2c2872535",
+        "timestamp": "2026-12-28T10:59:13Z"
+      },
+      {
         "version": "1.9.0.12",
         "changelog": "- **No more blank when someone changes channel.** Their app tells Jellyfin the old channel stopped, and only reports the new one once it plays, so the monitor showed nothing for as long as the new channel took to open. The old line now stays, marked **Stopping**, and changes to the new channel when it starts.\n- A new channel is only shown once it has really started, so it should no longer flash up, vanish and come back.\n- When someone just stops watching, their line shows **Stopping** for up to 8 seconds, then goes.\n- This applies to the dashboard page, the Live TV channel, casting and Home Assistant.",
         "targetAbi": "12.0.0.0",
