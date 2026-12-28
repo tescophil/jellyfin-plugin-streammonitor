@@ -52,7 +52,7 @@ channel to Live TV (number 999 by default). Tune to it from any app to see the s
 counters, the Streaming now list (pages turn every 8 seconds when there are more than five streams), the last few
 finished streams, CPU and bandwidth, and the time.
 
-The picture is drawn by the plugin once a second and turned into a normal H.264 stream (5 frames per second, with a
+The picture is drawn by the plugin once a second and turned into a normal H.264 stream (5 frames per second after a short burst at 25, with a
 silent sound track) by Jellyfin's own ffmpeg. It only runs while someone is watching the channel, and uses very
 little CPU even on a Raspberry Pi. The plugin adds the tuner and its guide to Live TV by itself; turn the channel off,
 change its number or picture size (720p or 1080p) on the Live TV tab (**Show advanced**), where there is also a preview.

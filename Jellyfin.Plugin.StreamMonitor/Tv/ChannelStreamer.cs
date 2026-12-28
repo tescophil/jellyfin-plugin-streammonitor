@@ -20,6 +20,13 @@ public class ChannelStreamer
     private const int OutputRate = 5;
 
     /// <summary>
+    /// Frame rate of the Live TV channel's head start. Some TVs seem to wait for a number of pictures, not seconds,
+    /// before they start; at 5 per second that takes about 15 seconds. Sending the head start at a normal TV rate
+    /// gives them enough pictures at once, and the rest stays at OutputRate, which is lighter on the server.
+    /// </summary>
+    private const int BurstRate = 25;
+
+    /// <summary>
     /// Seconds of picture sent straight away to a viewer of the MP4 stream (a Cast device, Home Assistant), so it
     /// has something to buffer. The Live TV channel has its own setting, see <see cref="TvHeadStart"/>.
     /// </summary>
@@ -85,6 +92,7 @@ public class ChannelStreamer
     public async Task RunAsync(Stream output, CancellationToken ct, bool mp4 = false)
     {
         var (w, h) = Size();
+        var headStart = mp4 ? Mp4HeadStartSeconds : TvHeadStart();
         var psi = new ProcessStartInfo
         {
             FileName = _encoder.EncoderPath,
@@ -100,10 +108,14 @@ public class ChannelStreamer
             "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", $"{w}x{h}", "-framerate", DrawRate.ToString(System.Globalization.CultureInfo.InvariantCulture), "-i", "pipe:0",
             "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
             "-map", "0:v", "-map", "1:a",
-            "-vf", $"fps={OutputRate},format=yuv420p",
+            "-vf", mp4
+                ? $"fps={OutputRate},format=yuv420p"
+                : $"fps={BurstRate},select='lt(t,{headStart})+not(mod(n,{BurstRate / OutputRate}))',format=yuv420p",
+            "-fps_mode", mp4 ? "cfr" : "vfr",
             "-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage,zerolatency", "-crf", "23",
             // A keyframe every second, so Jellyfin can start and cut its chunks quickly.
-            "-g", OutputRate.ToString(System.Globalization.CultureInfo.InvariantCulture), "-keyint_min", OutputRate.ToString(System.Globalization.CultureInfo.InvariantCulture), "-sc_threshold", "0",
+            // The encoder counts pictures and the Live TV stream changes rate, so set them by time as well.
+            "-g", (mp4 ? OutputRate : BurstRate).ToString(System.Globalization.CultureInfo.InvariantCulture), "-force_key_frames", "expr:gte(t,n_forced)", "-sc_threshold", "0",
             "-c:a", "aac", "-b:a", "64k",
             "-shortest"
         })
@@ -119,7 +131,6 @@ public class ChannelStreamer
             psi.ArgumentList.Add(a);
         }
 
-        var headStart = mp4 ? Mp4HeadStartSeconds : TvHeadStart();
         using var proc = new Process { StartInfo = psi };
         proc.Start();
         Services.Activity.Add(Services.ActivityKind.Stream, $"The monitor's own channel started ({w}x{h})", "Stream Monitor");
