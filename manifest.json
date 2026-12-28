@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.8.1.12",
+        "changelog": "- **The Stream Monitor channel's head start is sent at 25 pictures a second**, then the channel drops to its usual 5. Some TVs seem to wait for a number of pictures before they start, which took about 15 seconds at 5 a second whatever the Head start setting was.\n- This barely changes the load on the server. Casting and the MP4 stream (Home Assistant) stay at 5 pictures a second.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.8.1/stream-monitor_1.8.1.12.zip",
+        "checksum": "5a1e123ace8ac186ea1e83a28733f32a",
+        "timestamp": "2026-12-28T10:15:52Z"
+      },
+      {
+        "version": "1.8.1.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **The Stream Monitor channel's head start is sent at 25 pictures a second**, then the channel drops to its usual 5. Some TVs seem to wait for a number of pictures before they start, which took about 15 seconds at 5 a second whatever the Head start setting was.\n- This barely changes the load on the server. Casting and the MP4 stream (Home Assistant) stay at 5 pictures a second.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.8.1/stream-monitor_1.8.1.11.zip",
+        "checksum": "78a64b0ccf59546483cf93ffcc48699b",
+        "timestamp": "2026-12-28T10:15:51Z"
+      },
+      {
         "version": "1.8.0.12",
         "changelog": "- **The Stream Monitor channel is much less behind.** It sent 8 seconds of video at once when you tuned in, so that it started quickly, and then stayed about 8 seconds behind. That head start is now 3 seconds.\n- **New setting: Head start** (Live TV tab, Show advanced), 1 to 10 seconds. Use the lowest number that starts quickly and doesn't freeze on your TV. It takes effect the next time you tune in, with no restart.\n- The channel's stream is padded to 4 Mbps, like an ordinary channel. Its mostly still picture is so small that a player waiting for a set amount of data could take far longer to start. Padding adds no delay.\n- Casting and the MP4 stream (Home Assistant) are unchanged.",
         "targetAbi": "12.0.0.0",
