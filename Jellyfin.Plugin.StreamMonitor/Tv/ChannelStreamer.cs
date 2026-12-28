@@ -28,9 +28,16 @@ public class ChannelStreamer
 
     /// <summary>
     /// Seconds of picture sent straight away to a viewer of the MP4 stream (a Cast device, Home Assistant), so it
-    /// has something to buffer. The Live TV channel has its own setting, see <see cref="TvHeadStart"/>.
+    /// has something to buffer. The Live TV channel has its own, see <see cref="TvHeadStartSeconds"/>.
     /// </summary>
     private const int Mp4HeadStartSeconds = 8;
+
+    /// <summary>
+    /// Seconds of picture sent straight away when a viewer tunes in to the Live TV channel. The viewer plays through
+    /// it at normal speed, so every second here is a second of delay for as long as the channel is watched. With the
+    /// burst at <see cref="BurstRate"/>, an LG TV started just as quickly with 1 second as with 3, 4 or 6.
+    /// </summary>
+    private const int TvHeadStartSeconds = 1;
 
     /// <summary>
     /// The Live TV stream is padded to this bitrate with empty packets, which players throw away. A mostly still
@@ -57,13 +64,6 @@ public class ChannelStreamer
     public bool Available => !string.IsNullOrWhiteSpace(_encoder.EncoderPath);
 
     public static (int W, int H) Size() => Plugin.Instance!.Configuration.ChannelHeight >= 1080 ? (1920, 1080) : (1280, 720);
-
-    /// <summary>
-    /// Seconds of picture sent straight away when a viewer tunes in to the Live TV channel. Players wait for some
-    /// video before they start; a stream that only arrives in real time took about 15 seconds. But the viewer plays
-    /// through the head start at normal speed, so the channel stays this far behind for as long as it is watched.
-    /// </summary>
-    public static int TvHeadStart() => Math.Clamp(Plugin.Instance!.Configuration.ChannelHeadStartSeconds, 1, 10);
 
     /// <summary>Draws one picture of the monitor as it is now.</summary>
     public Canvas Draw(int w, int h)
@@ -92,7 +92,7 @@ public class ChannelStreamer
     public async Task RunAsync(Stream output, CancellationToken ct, bool mp4 = false)
     {
         var (w, h) = Size();
-        var headStart = mp4 ? Mp4HeadStartSeconds : TvHeadStart();
+        var headStart = mp4 ? Mp4HeadStartSeconds : TvHeadStartSeconds;
         var psi = new ProcessStartInfo
         {
             FileName = _encoder.EncoderPath,

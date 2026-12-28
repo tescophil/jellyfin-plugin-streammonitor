@@ -57,9 +57,6 @@ silent sound track) by Jellyfin's own ffmpeg. It only runs while someone is watc
 little CPU even on a Raspberry Pi. The plugin adds the tuner and its guide to Live TV by itself; turn the channel off,
 change its number or picture size (720p or 1080p) on the Live TV tab (**Show advanced**), where there is also a preview.
 
-**Head start** on the same tab (1 to 10 seconds, 3 to begin with) is how much video is sent at once when you tune in. The
-channel runs about that far behind, so use the lowest number that starts quickly and doesn't freeze on your TV.
-
 ## Cast the monitor to a TV
 
 The **cast button** at the top right of Streaming now plays the monitor on a Google Cast device (Chromecast, Google TV,
