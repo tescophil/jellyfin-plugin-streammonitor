@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.9.0.12",
+        "changelog": "- **No more blank when someone changes channel.** Their app tells Jellyfin the old channel stopped, and only reports the new one once it plays, so the monitor showed nothing for as long as the new channel took to open. The old line now stays, marked **Stopping**, and changes to the new channel when it starts.\n- A new channel is only shown once it has really started, so it should no longer flash up, vanish and come back.\n- When someone just stops watching, their line shows **Stopping** for up to 8 seconds, then goes.\n- This applies to the dashboard page, the Live TV channel, casting and Home Assistant.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.9.0/stream-monitor_1.9.0.12.zip",
+        "checksum": "b78028ac7c8dff551ef2807a32d1ab21",
+        "timestamp": "2026-12-28T10:46:54Z"
+      },
+      {
+        "version": "1.9.0.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **No more blank when someone changes channel.** Their app tells Jellyfin the old channel stopped, and only reports the new one once it plays, so the monitor showed nothing for as long as the new channel took to open. The old line now stays, marked **Stopping**, and changes to the new channel when it starts.\n- A new channel is only shown once it has really started, so it should no longer flash up, vanish and come back.\n- When someone just stops watching, their line shows **Stopping** for up to 8 seconds, then goes.\n- This applies to the dashboard page, the Live TV channel, casting and Home Assistant.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.9.0/stream-monitor_1.9.0.11.zip",
+        "checksum": "971c7d391795091f7a32c087a2582a55",
+        "timestamp": "2026-12-28T10:46:54Z"
+      },
+      {
         "version": "1.8.2.12",
         "changelog": "- **The Stream Monitor channel's head start is now fixed at 1 second** and the Head start setting is gone. On an LG TV the channel started just as quickly with 1 second as with more, and every extra second only added a second of delay.\n- Casting and the MP4 stream (Home Assistant) are unchanged.",
         "targetAbi": "12.0.0.0",
