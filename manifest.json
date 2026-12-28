@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.8.2.12",
+        "changelog": "- **The Stream Monitor channel's head start is now fixed at 1 second** and the Head start setting is gone. On an LG TV the channel started just as quickly with 1 second as with more, and every extra second only added a second of delay.\n- Casting and the MP4 stream (Home Assistant) are unchanged.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.8.2/stream-monitor_1.8.2.12.zip",
+        "checksum": "bc3bd868ffe559e36b0997f8180d96e1",
+        "timestamp": "2026-12-28T10:38:49Z"
+      },
+      {
+        "version": "1.8.2.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **The Stream Monitor channel's head start is now fixed at 1 second** and the Head start setting is gone. On an LG TV the channel started just as quickly with 1 second as with more, and every extra second only added a second of delay.\n- Casting and the MP4 stream (Home Assistant) are unchanged.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.8.2/stream-monitor_1.8.2.11.zip",
+        "checksum": "aeff046eccfd5a012da0d5f4e44f3d33",
+        "timestamp": "2026-12-28T10:38:49Z"
+      },
+      {
         "version": "1.8.1.12",
         "changelog": "- **The Stream Monitor channel's head start is sent at 25 pictures a second**, then the channel drops to its usual 5. Some TVs seem to wait for a number of pictures before they start, which took about 15 seconds at 5 a second whatever the Head start setting was.\n- This barely changes the load on the server. Casting and the MP4 stream (Home Assistant) stay at 5 pictures a second.",
         "targetAbi": "12.0.0.0",
