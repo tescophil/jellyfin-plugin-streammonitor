@@ -335,6 +335,11 @@
                             </select>
                         </div>
                         <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="ChannelHeadStartSeconds">Head start (seconds)</label>
+                            <input id="ChannelHeadStartSeconds" is="emby-input" type="number" min="1" max="10" />
+                            <div class="fieldDescription">Video sent at once when you tune in, so the channel starts quickly. The channel runs about this far behind, so use the lowest number that starts quickly and doesn't freeze. Takes effect the next time you tune in. Doesn't affect casting or Home Assistant.</div>
+                        </div>
+                        <div class="inputContainer">
                             <label class="inputLabel inputLabelUnfocused" for="ServerBaseUrl">Server address for Live TV and casting (optional)</label>
                             <input id="ServerBaseUrl" is="emby-input" type="text" placeholder="http://192.168.1.10:8096" />
                             <div class="fieldDescription">Leave blank to use the server's own local address. Only needed if Jellyfin can't reach itself on that address, or Cast devices can't reach it (e.g. Docker).</div>
@@ -1048,7 +1053,7 @@
             }
 
             // ---------- settings ----------
-            var numFields = ['HistoryDays', 'HistoryMax', 'MinSeconds', 'RefreshSeconds', 'LiveKeepMinutes', 'MinFreeGb'];
+            var numFields = ['HistoryDays', 'HistoryMax', 'MinSeconds', 'RefreshSeconds', 'LiveKeepMinutes', 'MinFreeGb', 'ChannelHeadStartSeconds'];
             function loadConfig() {
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     numFields.forEach(function (f) { el(f).value = c[f]; });

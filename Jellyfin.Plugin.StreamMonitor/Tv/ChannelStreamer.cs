@@ -20,12 +20,17 @@ public class ChannelStreamer
     private const int OutputRate = 5;
 
     /// <summary>
-    /// Seconds of picture sent straight away when a viewer tunes in. Jellyfin checks a new stream and builds its
-    /// first chunk before playback starts, and each step waits for a few seconds of video; a stream that only
-    /// arrives in real time made the channel take about 15 seconds to start. With a head start it starts as fast
-    /// as other channels.
+    /// Seconds of picture sent straight away to a viewer of the MP4 stream (a Cast device, Home Assistant), so it
+    /// has something to buffer. The Live TV channel has its own setting, see <see cref="TvHeadStart"/>.
     /// </summary>
-    private const int HeadStartSeconds = 8;
+    private const int Mp4HeadStartSeconds = 8;
+
+    /// <summary>
+    /// The Live TV stream is padded to this bitrate with empty packets, which players throw away. A mostly still
+    /// picture is under 1 Mbps, and a player that waits for an amount of data (not of time) before it starts waits
+    /// several times longer for that than for an ordinary channel. Padding adds data without adding delay.
+    /// </summary>
+    private const string TvMuxRate = "4000k";
 
     private readonly IMediaEncoder _encoder;
     private readonly NowService _now;
@@ -45,6 +50,13 @@ public class ChannelStreamer
     public bool Available => !string.IsNullOrWhiteSpace(_encoder.EncoderPath);
 
     public static (int W, int H) Size() => Plugin.Instance!.Configuration.ChannelHeight >= 1080 ? (1920, 1080) : (1280, 720);
+
+    /// <summary>
+    /// Seconds of picture sent straight away when a viewer tunes in to the Live TV channel. Players wait for some
+    /// video before they start; a stream that only arrives in real time took about 15 seconds. But the viewer plays
+    /// through the head start at normal speed, so the channel stays this far behind for as long as it is watched.
+    /// </summary>
+    public static int TvHeadStart() => Math.Clamp(Plugin.Instance!.Configuration.ChannelHeadStartSeconds, 1, 10);
 
     /// <summary>Draws one picture of the monitor as it is now.</summary>
     public Canvas Draw(int w, int h)
@@ -101,16 +113,17 @@ public class ChannelStreamer
 
         var container = mp4
             ? new[] { "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-frag_duration", "1000000", "-flush_packets", "1", "pipe:1" }
-            : new[] { "-f", "mpegts", "-mpegts_flags", "+resend_headers", "-flush_packets", "1", "pipe:1" };
+            : new[] { "-f", "mpegts", "-mpegts_flags", "+resend_headers", "-muxrate", TvMuxRate, "-flush_packets", "1", "pipe:1" };
         foreach (var a in container)
         {
             psi.ArgumentList.Add(a);
         }
 
+        var headStart = mp4 ? Mp4HeadStartSeconds : TvHeadStart();
         using var proc = new Process { StartInfo = psi };
         proc.Start();
         Services.Activity.Add(Services.ActivityKind.Stream, $"The monitor's own channel started ({w}x{h})", "Stream Monitor");
-        _logger.LogInformation("Stream Monitor channel started ({W}x{H}, {Format}, ffmpeg pid {Pid})", w, h, mp4 ? "MP4" : "MPEG-TS", proc.Id);
+        _logger.LogInformation("Stream Monitor channel started ({W}x{H}, {Format}, {HeadStart}s head start, ffmpeg pid {Pid})", w, h, mp4 ? "MP4" : "MPEG-TS", headStart, proc.Id);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
 
         var stderr = Task.Run(async () =>
@@ -147,8 +160,8 @@ public class ChannelStreamer
                         frame = new byte[w * h * 3];
                     }
 
-                    // The first picture is repeated to give Jellyfin a head start; after that, one picture per tick.
-                    for (var i = first ? HeadStartSeconds * DrawRate : 0; i >= 0; i--)
+                    // The first picture is repeated to give the player a head start; after that, one picture per tick.
+                    for (var i = first ? headStart * DrawRate : 0; i >= 0; i--)
                     {
                         await stdin.WriteAsync(frame, cts.Token).ConfigureAwait(false);
                     }
