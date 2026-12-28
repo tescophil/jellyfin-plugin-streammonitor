@@ -89,7 +89,8 @@ public class NowService
             }
         }
 
-        rows = _stopping.Apply(rows, _tracker.HasStarted, now);
+        var connected = _sessions.Sessions.Select(s => s.Id).ToHashSet();
+        rows = _stopping.Apply(rows, _tracker.Started().Where(r => r.SessionId != null && connected.Contains(r.SessionId)).ToList(), now);
         rows.AddRange(_tracker.Recordings());
         rows.AddRange(_viewers.Now());
         rows = rows.OrderBy(r => r.Start).ToList();
