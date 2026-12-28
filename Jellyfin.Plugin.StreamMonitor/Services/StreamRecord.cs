@@ -88,6 +88,9 @@ public class StreamRecord
     /// <summary>The app has stopped reporting (crashed or lost its connection) but Jellyfin still lists it as playing.</summary>
     public bool Stale { get; set; }
 
+    /// <summary>Playback has ended, and the row stays for a moment in case something else is starting (see StoppingRows).</summary>
+    public bool Stopping { get; set; }
+
     /// <summary>The client takes remote commands (pause, stop, message).</summary>
     public bool CanControl { get; set; }
 

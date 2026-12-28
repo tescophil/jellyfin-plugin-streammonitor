@@ -51,6 +51,9 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
 
         public DateTime SeeingSince { get; set; }
 
+        /// <summary>Jellyfin reported that it started playing (not only that it is listed).</summary>
+        public volatile bool Started;
+
         public object Lock { get; } = new();
     }
 
@@ -83,6 +86,9 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
 
     /// <summary>When the stream with this key started (as far as the plugin saw), or null.</summary>
     public DateTime? StartOf(string key) => _open.TryGetValue(key, out var o) ? o.Record.Start : null;
+
+    /// <summary>Whether Jellyfin has reported that the stream with this key started playing.</summary>
+    public bool HasStarted(string key) => _open.TryGetValue(key, out var o) && o.Started;
 
     /// <summary>The Live TV recordings in progress, as the last check saw them.</summary>
     public IReadOnlyList<StreamRecord> Recordings() => _recordings.Values.OrderBy(r => r.Start).Select(r => r.Copy()).ToList();
@@ -124,6 +130,7 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
             });
             if (started)
             {
+                open.Started = true;
                 Activity.Add(ActivityKind.Stream, Who(open.Record) + " started playing", open.Record.Title);
             }
 

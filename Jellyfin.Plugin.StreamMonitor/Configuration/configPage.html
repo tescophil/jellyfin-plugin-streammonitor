@@ -657,6 +657,8 @@
                         if (!confirm('Stop recording "' + r.Title + '" now? What was recorded so far is kept.')) { return; }
                         post('StreamMonitor/StopRecording', { TimerId: r.TimerId }).then(function () { setTimeout(pollNow, 1500); }, function () { toast('Could not stop the recording.'); });
                     }));
+                } else if (r.Stopping) {
+                    ['pause', 'stop', 'chat'].forEach(function (i) { box.appendChild(action(i, 'Stopping', '', function () { }, true)); });
                 } else if (r.CastHost) {
                     // The monitor cast to a Cast device: Stop stops the cast.
                     box.appendChild(action('pause', 'A live view: nothing to pause', '', function () { }, true));
@@ -720,6 +722,7 @@
                     // Status icons, as in the TV plugins: green = playing, amber = paused, red dot = recording.
                     var st = document.createElement('div'); st.className = 'sm-icons';
                     if (s.Kind === 'Recording') { st.appendChild(icon('fiber_manual_record', 'sm-ic-rec', 'Recording')); }
+                    else if (s.Stopping) { st.appendChild(icon('stop_circle', 'sm-ic-pause', 'Stopping')); }
                     else if (s.Stale) { st.appendChild(icon('sync_problem', 'sm-ic-pause', 'The app has stopped responding')); }
                     else if (s.Paused) { st.appendChild(icon('pause_circle', 'sm-ic-pause', 'Paused')); }
                     else { st.appendChild(icon('visibility', 'sm-ic-play', 'Being watched')); }
@@ -738,7 +741,7 @@
                             var nr = document.createElement('div'); nr.textContent = 'Not responding'; nr.style.color = '#f3c55c';
                             cell(tr, nr, 'no contact for ' + span(s.LastSeenSeconds || 0) + ' - press Stop to clear it');
                         } else {
-                            cell(tr, s.Paused ? 'Paused' : (s.Kind === 'LiveTv' ? 'Watching' : 'Playing'), null);
+                            cell(tr, s.Stopping ? 'Stopping' : s.Paused ? 'Paused' : (s.Kind === 'LiveTv' ? 'Watching' : 'Playing'), null);
                         }
                     }
                     cell(tr, span(elapsed), 'since ' + hm(new Date(started)), 'sm-nowrap');

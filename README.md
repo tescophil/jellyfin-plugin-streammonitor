@@ -36,6 +36,8 @@ It uses the same "Streaming now" layout as the [Plex TV](https://github.com/tesc
   resolution, bitrate, hardware acceleration, and why it is transcoding (hover the label).
 - Buttons on each line: **pause / resume**, **stop** and **send a message** to that screen (for apps that take
   remote commands), and **stop recording** for recordings in progress.
+- When someone stops or changes channel, their line stays for up to 8 seconds, marked **Stopping**, until something new
+  starts on that device.
 - Counters for Streaming, Live TV, TV recordings, Local media and Transcoding; click one to show only those.
 - Total bandwidth, and a CPU bar split into Jellyfin, ffmpeg (transcodes and tuners) and the rest of the system.
 

@@ -58,6 +58,7 @@ public class NowService
     private readonly PlaybackTracker _tracker;
     private readonly MonitorViewers _viewers;
     private readonly ILogger<NowService> _logger;
+    private readonly StoppingRows _stopping = new();
 
     public NowService(ISessionManager sessions, StreamDescriber describer, PlaybackTracker tracker, MonitorViewers viewers, ILogger<NowService> logger)
     {
@@ -88,6 +89,7 @@ public class NowService
             }
         }
 
+        rows = _stopping.Apply(rows, _tracker.HasStarted, now);
         rows.AddRange(_tracker.Recordings());
         rows.AddRange(_viewers.Now());
         rows = rows.OrderBy(r => r.Start).ToList();
@@ -103,8 +105,8 @@ public class NowService
                 Recording = rows.Count(r => r.Kind == StreamKinds.Recording),
                 Local = rows.Count(r => r.Group == "local"),
                 Recordings = rows.Count(r => r.Group == "recordings"),
-                Transcoding = rows.Count(r => r.Method == "Transcode"),
-                Bandwidth = rows.Where(r => r.Kind != StreamKinds.Recording).Sum(r => (long)(r.Bitrate ?? 0))
+                Transcoding = rows.Count(r => r.Method == "Transcode" && !r.Stopping),
+                Bandwidth = rows.Where(r => r.Kind != StreamKinds.Recording && !r.Stopping).Sum(r => (long)(r.Bitrate ?? 0))
             },
             Cpu = new NowCpu
             {
