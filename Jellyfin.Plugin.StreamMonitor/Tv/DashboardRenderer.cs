@@ -114,7 +114,7 @@ public static class DashboardRenderer
         foreach (var r in list.Skip(page * RowsPerPage).Take(RowsPerPage))
         {
             var mid = ry + (RowH / 2);
-            var dot = r.Kind == StreamKinds.Recording ? Red : r.Stale ? Dim : r.Paused ? Amber : Green;
+            var dot = r.Kind == StreamKinds.Recording ? Red : r.Stale || r.Stopping ? Dim : r.Paused ? Amber : Green;
             c.FillCircle(X(M + 26), X(mid - 6), X(7), dot);
 
             var sub = r.Kind == StreamKinds.LiveTv ? (r.Subtitle ?? "No guide data") : r.Subtitle;
@@ -191,8 +191,8 @@ public static class DashboardRenderer
                 c.Text(text, X(cProg), X(mid - 2), X(14), White, maxWidth: X(bw));
             }
 
-            var note = r.Stale ? "Not responding" : r.Paused ? "Paused" : "since " + r.Start.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture);
-            c.Text(note, X(cProg), X(mid + (frac == null ? 17 : 19)), X(11), r.Stale || r.Paused ? Amber : Dim);
+            var note = r.Stopping ? "Stopping" : r.Stale ? "Not responding" : r.Paused ? "Paused" : "since " + r.Start.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture);
+            c.Text(note, X(cProg), X(mid + (frac == null ? 17 : 19)), X(11), r.Stopping || r.Stale || r.Paused ? Amber : Dim);
 
             ry += RowH;
             c.FillRect(X(M + 18), X(ry), X(1280 - (2 * M) - 36), Math.Max(1, X(1)), Line, 0.6);
