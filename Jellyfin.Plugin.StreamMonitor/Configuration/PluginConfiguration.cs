@@ -34,12 +34,6 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Picture height of the channel: 720 or 1080.</summary>
     public int ChannelHeight { get; set; } = 720;
 
-    /// <summary>
-    /// Seconds of picture sent at once when the Live TV channel is tuned to (1 to 10). The channel then runs about
-    /// this far behind, so lower is more up to date and higher starts more reliably.
-    /// </summary>
-    public int ChannelHeadStartSeconds { get; set; } = 3;
-
     /// <summary>Optional address Jellyfin and Cast devices use to reach the plugin (blank = the server's own local address).</summary>
     public string ServerBaseUrl { get; set; } = string.Empty;
 
