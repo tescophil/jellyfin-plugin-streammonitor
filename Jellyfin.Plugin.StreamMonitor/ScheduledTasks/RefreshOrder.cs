@@ -42,7 +42,16 @@ public static class RefreshOrder
     /// <summary>Whether a plugin's duplicate check looks at another plugin's channels.</summary>
     private static bool Needs(RefreshSource plugin, RefreshSource other) =>
         plugin.CheckOn && plugin.Priority is { Count: > 0 } list
-        && Rank(list, other.Description) < Rank(list, plugin.Description);
+        && Rank(list, other.Description) < Rank(list, plugin.Description)
+        && !(Rank(list, other.Description) < 0 && GivesWay(other, plugin));
+
+    /// <summary>
+    /// Whether a plugin's list names both and puts the other one higher. When the other's list doesn't name this one at all,
+    /// because it was saved before this one existed, that settles it: the plugins' own check has the same rule.
+    /// </summary>
+    private static bool GivesWay(RefreshSource plugin, RefreshSource other) =>
+        plugin.CheckOn && plugin.Priority is { Count: > 0 } list
+        && Rank(list, other.Description) is >= 0 and var rank && rank < Rank(list, plugin.Description);
 
     /// <summary>The same rule as the plugins' own check: position in the list, unlisted ones take the "*" line, or come
     /// above everything without one.</summary>

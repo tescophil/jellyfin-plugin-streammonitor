@@ -86,7 +86,7 @@ close the page. While casting, the button shows the device and a **Stop casting*
 
 ## Refresh all Live TV, one at a time
 
-If you use the BBC TV, Pluto TV or Plex TV plugins, the scheduled task **Refresh all Live TV, one at a time** runs their
+If you use the BBC TV, Pluto TV, Plex TV or Samsung TV plugins, the scheduled task **Refresh all Live TV, one at a time** runs their
 refresh tasks one after another and then Jellyfin's Refresh Guide.
 
 - The order comes from the plugins' duplicate check priority lists, read each time: a plugin goes after the ones its own
@@ -156,7 +156,7 @@ on a normal Linux install), so updating the plugin keeps it.
 2. Install **Stream Monitor** from the catalogue and restart Jellyfin.
 3. Open **Stream Monitor** from the dashboard menu.
 
-**Want the other plugins too?** Use this address instead, in the same place. It lists Stream Monitor together with BBC TV, Pluto TV, Plex TV, Now and Next and WhisperSubs, so one repository covers them all ([jellyfin-plugins](https://github.com/tescophil/jellyfin-plugins)):
+**Want the other plugins too?** Use this address instead, in the same place. It lists Stream Monitor together with BBC TV, Pluto TV, Plex TV, Samsung TV, Now and Next and WhisperSubs, so one repository covers them all ([jellyfin-plugins](https://github.com/tescophil/jellyfin-plugins)):
 
 ```
 https://raw.githubusercontent.com/tescophil/jellyfin-plugins/main/manifest.json

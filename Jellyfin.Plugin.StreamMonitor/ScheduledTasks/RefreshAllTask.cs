@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.StreamMonitor.ScheduledTasks;
 
 /// <summary>
-/// Runs the refresh tasks of the BBC TV, Pluto TV and Plex TV plugins one after another, in the order of their
+/// Runs the refresh tasks of the BBC TV, Pluto TV, Plex TV and Samsung TV plugins one after another, in the order of their
 /// duplicate check's priority lists, and then Jellyfin's Refresh Guide. Has no trigger of its own to begin with: with
 /// the plugins' own daily triggers still there, everything would run twice.
 /// </summary>
@@ -23,7 +23,8 @@ public class RefreshAllTask : IScheduledTask
     [
         ("BbcLiveTvRefresh", "BBC", "/BbcLiveTv/"),
         ("PlutoTvRefresh", "Pluto", "/PlutoTV/"),
-        ("PlexTvRefresh", "Plex", "/PlexTV/")
+        ("PlexTvRefresh", "Plex", "/PlexTV/"),
+        ("SamsungTvRefresh", "Samsung", "/SamsungTV/")
     ];
 
     private readonly ITaskManager _tasks;
@@ -46,7 +47,7 @@ public class RefreshAllTask : IScheduledTask
     public string Key => TaskKey;
 
     public string Description =>
-        "Refreshes the BBC TV, Pluto TV and Plex TV plugins one after another, highest in the duplicate check's priority list first, and then Jellyfin's guide.";
+        "Refreshes the BBC TV, Pluto TV, Plex TV and Samsung TV plugins one after another, highest in the duplicate check's priority list first, and then Jellyfin's guide.";
 
     public string Category => "Live TV";
 

@@ -34,6 +34,18 @@ public class RefreshOrderTests
         Assert.False(conflict);
     }
 
+    [Theory]
+    [InlineData("BBC,Plex,Pluto", "BBC,Plex,Pluto,Samsung")] // saved before Samsung existed
+    [InlineData("BBC,Plex,Pluto,Samsung", "BBC,Plex,Pluto,Samsung")]
+    [InlineData("Samsung,BBC,Plex,Pluto", "Samsung,BBC,Plex,Pluto", "Samsung,BBC,Plex,Pluto")]
+    public void A_plugin_newer_than_the_others_lists_goes_where_its_own_list_says(string others, string expected, string samsung = "BBC,Pluto,Plex,Samsung")
+    {
+        var order = RefreshOrder.Of(
+            [Source("BBC", others), Source("Pluto", others), Source("Plex", others), Source("Samsung", samsung)], out var conflict);
+        Assert.Equal(expected, string.Join(",", order.Select(s => s.Name)));
+        Assert.False(conflict);
+    }
+
     private static string Order(out bool conflict, string? bbc, string? pluto, string? plex) =>
         string.Join(",", RefreshOrder.Of([Source("BBC", bbc), Source("Pluto", pluto), Source("Plex", plex)], out conflict).Select(s => s.Name));
 
