@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.10.0.12",
+        "changelog": "- **Refresh all Live TV, one at a time** now includes the Samsung TV plugin. It runs where the duplicate check's priority lists put it, which is last by default. The lists in the other plugins don't have to name it.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.10.0/stream-monitor_1.10.0.12.zip",
+        "checksum": "30d958333aa374a36addaa8a2dbaf141",
+        "timestamp": "2026-12-29T20:49:38Z"
+      },
+      {
+        "version": "1.10.0.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **Refresh all Live TV, one at a time** now includes the Samsung TV plugin. It runs where the duplicate check's priority lists put it, which is last by default. The lists in the other plugins don't have to name it.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.10.0/stream-monitor_1.10.0.11.zip",
+        "checksum": "b63a7b3befe40eda91d04773f779976b",
+        "timestamp": "2026-12-29T20:49:38Z"
+      },
+      {
         "version": "1.9.1.12",
         "changelog": "- **A new channel no longer shows as Stopping, vanishes and comes back.** When a stream is being repackaged or transcoded (as on phones), Jellyfin only handles \"the old channel stopped\" once the conversion has ended, often after the new channel has started, and then clears the new channel by mistake until the app's next report up to 10 seconds later. The monitor now keeps what was reported as started until that same stream is reported as stopped.",
         "targetAbi": "12.0.0.0",
