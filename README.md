@@ -104,7 +104,7 @@ ended over an hour ago, from every tuner, in bulk. Jellyfin's Refresh Guide woul
 which can take over an hour on a small server.
 
 - It deletes 100 at a time with a pause in between, so nothing else waits long for the database.
-- It is skipped while the guide or one of the Live TV plugins is refreshing.
+- It is skipped while the guide or one of the Live TV plugins is refreshing, or Jellyfin is optimizing its database.
 - Recordings are not touched.
 - Turn it off, change how often it runs (30 minutes to 12 hours) or run it now on the **Guide Management** tab (**Show
   advanced**). That tab sets the task's own trigger, so changing it under **Dashboard > Scheduled Tasks** is the same thing.
