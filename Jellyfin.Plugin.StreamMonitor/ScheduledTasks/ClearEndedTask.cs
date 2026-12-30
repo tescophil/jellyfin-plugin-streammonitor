@@ -30,10 +30,13 @@ public class ClearEndedTask : IScheduledTask
     /// <summary>The task's key. The Guide Management tab looks for it too.</summary>
     internal const string TaskKey = "LiveTvClearEnded";
 
+    /// <summary>Jellyfin's own "Optimize database" task. It rewrites the whole database file, and nothing else can write until it is done.</summary>
+    private const string OptimizeTaskKey = "OptimizeDatabaseTask";
+
     public string Key => TaskKey;
 
     public string Description =>
-        "Deletes programmes that ended over an hour ago from Jellyfin's guide, in bulk, so that Refresh Guide doesn't have to delete them one by one. Skipped while Live TV is refreshing.";
+        "Deletes programmes that ended over an hour ago from Jellyfin's guide, in bulk, so that Refresh Guide doesn't have to delete them one by one. Skipped while Live TV is refreshing or Jellyfin is optimizing its database.";
 
     public string Category => "Live TV";
 
@@ -43,7 +46,7 @@ public class ClearEndedTask : IScheduledTask
     public async Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)
     {
         var busy = _tasks.ScheduledTasks.FirstOrDefault(
-            t => t.State != TaskState.Idle && RefreshAllTask.WritesGuide(t.ScheduledTask.Key));
+            t => t.State != TaskState.Idle && (t.ScheduledTask.Key == OptimizeTaskKey || RefreshAllTask.WritesGuide(t.ScheduledTask.Key)));
         if (busy is not null)
         {
             _logger.LogInformation("Not clearing ended programmes out of the guide now: \"{Task}\" is running", busy.Name);
