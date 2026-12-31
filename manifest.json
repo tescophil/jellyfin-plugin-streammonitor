@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.11.1.12",
+        "changelog": "- The Live TV card on Jellyfin's dashboard now says **Programmes** instead of Programs.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.11.1/stream-monitor_1.11.1.12.zip",
+        "checksum": "f7942b41f18e5c613003fc4fd7cf2b36",
+        "timestamp": "2026-12-31T08:27:35Z"
+      },
+      {
+        "version": "1.11.1.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- The Live TV card on Jellyfin's dashboard now says **Programmes** instead of Programs.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.11.1/stream-monitor_1.11.1.11.zip",
+        "checksum": "c05b63e29b0358e048501e9c9a54b57f",
+        "timestamp": "2026-12-31T08:27:35Z"
+      },
+      {
         "version": "1.11.0.12",
         "changelog": "- **Live TV card on Jellyfin's dashboard.** The main dashboard page counts films, series, music and books, but not Live TV. There is now a card next to them with the number of Live TV channels and of programmes in the guide (on now or still to come).\n- To turn it off: Stream Monitor > Show advanced > Display. Reload the page after changing it.\n- The plugin adds one script tag to the web client's index.html for this, as Now and Next does, and takes it out when the card is turned off or the plugin is uninstalled.",
         "targetAbi": "12.0.0.0",
