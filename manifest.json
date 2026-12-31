@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.11.0.12",
+        "changelog": "- **Live TV card on Jellyfin's dashboard.** The main dashboard page counts films, series, music and books, but not Live TV. There is now a card next to them with the number of Live TV channels and of programmes in the guide (on now or still to come).\n- To turn it off: Stream Monitor > Show advanced > Display. Reload the page after changing it.\n- The plugin adds one script tag to the web client's index.html for this, as Now and Next does, and takes it out when the card is turned off or the plugin is uninstalled.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.11.0/stream-monitor_1.11.0.12.zip",
+        "checksum": "152840b0b1cd958a29de3b461c11ebb0",
+        "timestamp": "2026-12-31T08:02:34Z"
+      },
+      {
+        "version": "1.11.0.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **Live TV card on Jellyfin's dashboard.** The main dashboard page counts films, series, music and books, but not Live TV. There is now a card next to them with the number of Live TV channels and of programmes in the guide (on now or still to come).\n- To turn it off: Stream Monitor > Show advanced > Display. Reload the page after changing it.\n- The plugin adds one script tag to the web client's index.html for this, as Now and Next does, and takes it out when the card is turned off or the plugin is uninstalled.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.11.0/stream-monitor_1.11.0.11.zip",
+        "checksum": "14a4e951bebd6844e94c97228f6287a5",
+        "timestamp": "2026-12-31T08:02:33Z"
+      },
+      {
         "version": "1.10.1.12",
         "changelog": "- **The hourly guide clear-out no longer runs at the same time as Jellyfin's \"Optimize database\" task.** Together they could keep the database busy for up to half a minute at a time. The clear-out now skips its turn while that task is running, and the next one an hour later clears what was left.",
         "targetAbi": "12.0.0.0",
