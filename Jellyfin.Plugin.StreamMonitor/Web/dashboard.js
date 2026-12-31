@@ -38,7 +38,7 @@
         while (metric.nextElementSibling && metric.nextElementSibling !== icon) { metric.nextElementSibling.remove(); }
         var second = metric.cloneNode(true);
         metric.parentNode.insertBefore(second, icon);
-        [[metric, 'TV channels'], [second, 'Watching']].forEach(function (m) {
+        [[metric, 'Channels'], [second, 'Watching']].forEach(function (m) {
             m[0].querySelector('.MuiTypography-body2').textContent = m[1];
         });
         return cell;
