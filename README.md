@@ -47,6 +47,15 @@ too (this can be turned off).
 
 Both tables are paginated, 10 rows per page by default (5, 10, 25 or 50; the page remembers your choice).
 
+## Live TV card on Jellyfin's dashboard
+
+Jellyfin's own dashboard page counts films, series, music and books, but not Live TV. The plugin adds a card there with
+the number of **Live TV channels** and how many are being **watched now**. Turn it off on the Display tab (**Show advanced**).
+
+For this the plugin adds one `<script>` tag to the web client's `index.html` at startup, and takes it out again when the
+card is turned off or the plugin is uninstalled. If Jellyfin can't write to that folder (some Docker images), the server
+log says so and only the card is missing.
+
 ## Stream Monitor channel in Live TV
 
 TV apps (Android TV, webOS, Fire TV, Roku...) have no admin dashboard, so the plugin also adds a **Stream Monitor**

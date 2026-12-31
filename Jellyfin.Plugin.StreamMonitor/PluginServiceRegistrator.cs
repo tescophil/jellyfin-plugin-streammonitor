@@ -23,5 +23,6 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Cast.CastService>();
         serviceCollection.AddSingleton<ChannelRegistrar>();
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<ChannelRegistrar>());
+        serviceCollection.AddHostedService<WebScript>();
     }
 }

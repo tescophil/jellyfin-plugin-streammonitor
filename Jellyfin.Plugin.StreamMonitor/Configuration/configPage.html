@@ -311,6 +311,10 @@
                             <label class="inputLabel inputLabelUnfocused" for="RefreshSeconds">Refresh Streaming now every (seconds)</label>
                             <input id="RefreshSeconds" is="emby-input" type="number" min="2" max="60" />
                         </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label"><input id="DashboardCard" type="checkbox" is="emby-checkbox" /><span>Show a Live TV card on Jellyfin's dashboard</span></label>
+                            <div class="fieldDescription checkboxFieldDescription">Next to Movies, Series and the other totals: how many Live TV channels there are and how many are being watched. Reload the page after changing this.</div>
+                        </div>
                     </fieldset>
                     <div class="sm-save"><button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button></div>
                 </div>
@@ -1056,6 +1060,7 @@
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     numFields.forEach(function (f) { el(f).value = c[f]; });
                     el('RecordRecordings').checked = !!c.RecordRecordings;
+                    el('DashboardCard').checked = !!c.DashboardCard;
                     el('ChannelEnabled').checked = !!c.ChannelEnabled;
                     el('ChannelNumber').value = c.ChannelNumber || '';
                     el('ChannelHeight').value = String(c.ChannelHeight >= 1080 ? 1080 : 720);
@@ -1155,6 +1160,7 @@
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     numFields.forEach(function (f) { var n = parseInt(el(f).value, 10); if (!isNaN(n)) { c[f] = n; } });
                     c.RecordRecordings = el('RecordRecordings').checked;
+                    c.DashboardCard = el('DashboardCard').checked;
                     c.ChannelEnabled = el('ChannelEnabled').checked;
                     c.ChannelNumber = el('ChannelNumber').value.trim();
                     c.ChannelHeight = parseInt(el('ChannelHeight').value, 10) || 720;
