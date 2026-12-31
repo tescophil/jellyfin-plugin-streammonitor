@@ -40,7 +40,7 @@
         metric.parentNode.insertBefore(second, icon);
         // Longer words than on Jellyfin's cards: smaller gaps keep the icon inside a narrow card.
         second.style.marginLeft = icon.style.marginLeft = '8px';
-        [[metric, 'Channels'], [second, 'Programs']].forEach(function (m) {
+        [[metric, 'Channels'], [second, 'Programmes']].forEach(function (m) {
             m[0].querySelector('.MuiTypography-body2').textContent = m[1];
         });
         return cell;
