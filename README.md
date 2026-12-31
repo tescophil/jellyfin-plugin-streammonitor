@@ -50,7 +50,7 @@ Both tables are paginated, 10 rows per page by default (5, 10, 25 or 50; the pag
 ## Live TV card on Jellyfin's dashboard
 
 Jellyfin's own dashboard page counts films, series, music and books, but not Live TV. The plugin adds a card there with
-the number of **Live TV channels** and how many are being **watched now**. Turn it off on the Display tab (**Show advanced**).
+the number of Live TV **channels** and of **programmes** in their guide (on now or still to come). Turn it off on the Display tab (**Show advanced**).
 
 For this the plugin adds one `<script>` tag to the web client's `index.html` at startup, and takes it out again when the
 card is turned off or the plugin is uninstalled. If Jellyfin can't write to that folder (some Docker images), the server

@@ -6,7 +6,7 @@
     window.__streamMonitorDashboard = true;
 
     var CARD_ID = 'streamMonitorLiveTvCard';
-    var REFRESH_MS = 15000;
+    var REFRESH_MS = 60000;
     // Material's "Live TV" icon, from the same set as the icons on the other cards.
     var ICON = 'M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-1.1 0-2 .89-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.11-.9-2-2-2m0 14H3V8h18zM9 10v8l7-4z';
     var page = null;
@@ -38,7 +38,9 @@
         while (metric.nextElementSibling && metric.nextElementSibling !== icon) { metric.nextElementSibling.remove(); }
         var second = metric.cloneNode(true);
         metric.parentNode.insertBefore(second, icon);
-        [[metric, 'Channels'], [second, 'Watching']].forEach(function (m) {
+        // Longer words than on Jellyfin's cards: smaller gaps keep the icon inside a narrow card.
+        second.style.marginLeft = icon.style.marginLeft = '8px';
+        [[metric, 'Channels'], [second, 'Programs']].forEach(function (m) {
             m[0].querySelector('.MuiTypography-body2').textContent = m[1];
         });
         return cell;
@@ -57,7 +59,7 @@
         // Jellyfin adds its cards as their numbers arrive: stay after the last one.
         if (cell.parentNode !== template.parentNode || cell.nextElementSibling) { template.parentNode.appendChild(cell); }
         var values = cell.querySelectorAll('.MuiTypography-h5');
-        [data.Channels, data.Watching].forEach(function (n, i) {
+        [data.Channels, data.Programmes].forEach(function (n, i) {
             var text = Number(n).toLocaleString(document.documentElement.lang || undefined);
             if (values[i].textContent !== text) { values[i].textContent = text; }
         });

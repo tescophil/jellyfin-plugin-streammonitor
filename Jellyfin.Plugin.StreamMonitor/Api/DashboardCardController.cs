@@ -1,5 +1,4 @@
 using Jellyfin.Data.Enums;
-using Jellyfin.Plugin.StreamMonitor.Services;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using Microsoft.AspNetCore.Authorization;
@@ -13,12 +12,10 @@ namespace Jellyfin.Plugin.StreamMonitor.Api;
 public class DashboardCardController : ControllerBase
 {
     private readonly ILibraryManager _library;
-    private readonly NowService _now;
 
-    public DashboardCardController(ILibraryManager library, NowService now)
+    public DashboardCardController(ILibraryManager library)
     {
         _library = library;
-        _now = now;
     }
 
     /// <summary>The script. A browser loads it without signing in; it holds no data.</summary>
@@ -42,6 +39,8 @@ public class DashboardCardController : ControllerBase
     {
         Enabled = Plugin.Instance!.Configuration.DashboardCard,
         Channels = _library.GetCount(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.LiveTvChannel] }),
-        Watching = _now.Snapshot().Counts.LiveTv
+
+        // Only what is on now or still to come: ended programmes stay in the database until the next clear-out.
+        Programmes = _library.GetCount(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.LiveTvProgram], MinEndDate = DateTime.UtcNow })
     });
 }
