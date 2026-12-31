@@ -29,6 +29,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Configuration\configPage.html" />
+    <EmbeddedResource Include="Web\dashboard.js" />
     <EmbeddedResource Include="Tv\regular.bin" />
     <EmbeddedResource Include="Tv\bold.bin" />
     <EmbeddedResource Include="Tv\logo.png" />

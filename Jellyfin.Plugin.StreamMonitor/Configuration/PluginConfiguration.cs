@@ -25,6 +25,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Add Live TV recordings the server made to the history.</summary>
     public bool RecordRecordings { get; set; } = true;
 
+    /// <summary>Show a Live TV card with the library totals on Jellyfin's own dashboard page.</summary>
+    public bool DashboardCard { get; set; } = true;
+
     /// <summary>Show the monitor as a channel in Jellyfin's Live TV, for TV apps that have no dashboard.</summary>
     public bool ChannelEnabled { get; set; } = true;
 

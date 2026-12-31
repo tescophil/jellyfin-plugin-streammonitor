@@ -30,6 +30,12 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public override string Description =>
         "Everything streaming from Jellyfin on one dashboard page, one line per stream, with a playback history.";
 
+    public override void OnUninstalling()
+    {
+        WebScript.Write(ApplicationPaths.WebPath, null, null);
+        base.OnUninstalling();
+    }
+
     public IEnumerable<PluginPageInfo> GetPages()
     {
         yield return new PluginPageInfo
