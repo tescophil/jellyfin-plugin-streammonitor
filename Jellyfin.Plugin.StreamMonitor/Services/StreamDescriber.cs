@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Jellyfin.Data.Enums;
+using Jellyfin.Plugin.Shared.Picture;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Audio;
 using MediaBrowser.Controller.Entities.Movies;
@@ -21,8 +22,11 @@ public class StreamDescriber
     private readonly ConcurrentDictionary<Guid, (DateTime At, string? Programme)> _programmes = new();
     private (DateTime At, string[] Paths) _recordingPaths = (DateTime.MinValue, Array.Empty<string>());
 
-    public StreamDescriber(ILibraryManager library, IRecordingsManager recordings, ILogger<StreamDescriber> logger)
+    private readonly SourcePictures _pictures;
+
+    public StreamDescriber(ILibraryManager library, IRecordingsManager recordings, SourcePictures pictures, ILogger<StreamDescriber> logger)
     {
+        _pictures = pictures;
         _library = library;
         _recordings = recordings;
         _logger = logger;
@@ -50,7 +54,7 @@ public class StreamDescriber
             RuntimeTicks = item.RunTimeTicks
         };
         Fill(r, item);
-        Update(r, session);
+        Update(r, session, item);
         return r;
     }
 
@@ -60,8 +64,9 @@ public class StreamDescriber
     public static string Key(string sessionId, Guid itemId) => sessionId + "|" + itemId.ToString("N");
 
     /// <summary>Refreshes what changes during playback: method, codecs, position, paused.</summary>
-    public void Update(StreamRecord r, SessionInfo session)
+    public void Update(StreamRecord r, SessionInfo session, BaseItem? item = null)
     {
+        SetSource(r, _pictures.Of(session, item));
         var ps = session.PlayState;
         // Paused apps stop sending progress but keep their connection (and so their activity time) alive.
         var seen = session.LastPlaybackCheckIn > session.LastActivityDate ? session.LastPlaybackCheckIn : session.LastActivityDate;
@@ -91,12 +96,12 @@ public class StreamDescriber
             r.HwAccel = string.IsNullOrEmpty(hw) || hw.Equals("none", StringComparison.OrdinalIgnoreCase) ? null : hw;
             r.Reasons = t.TranscodeReasons == 0 ? null : t.TranscodeReasons.ToString();
         }
-        else if (session.FullNowPlayingItem is { } item && r.VideoCodec == null && r.AudioCodec == null)
+        else if (session.FullNowPlayingItem is { } playing && r.VideoCodec == null && r.AudioCodec == null)
         {
             // Direct play: no transcode info, so show the file's own streams.
             try
             {
-                var streams = item.GetMediaStreams();
+                var streams = playing.GetMediaStreams();
                 var v = streams.FirstOrDefault(s => s.Type == MediaStreamType.Video);
                 var a = streams.FirstOrDefault(s => s.Type == MediaStreamType.Audio && s.IsDefault)
                         ?? streams.FirstOrDefault(s => s.Type == MediaStreamType.Audio);
@@ -105,12 +110,25 @@ public class StreamDescriber
                 r.VideoDirect = v == null ? null : true;
                 r.AudioDirect = a == null ? null : true;
                 r.Height = v?.Height;
-                r.Bitrate = (item as Video)?.TotalBitrate ?? a?.BitRate;
+                r.Bitrate = (playing as Video)?.TotalBitrate ?? a?.BitRate;
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                _logger.LogDebug(ex, "Could not read media streams of {Item}", item.Name);
+                _logger.LogDebug(ex, "Could not read media streams of {Item}", playing.Name);
             }
+        }
+    }
+
+    /// <summary>Notes a recording's source picture.</summary>
+    public void UpdateRecording(StreamRecord r, string? timerId) => SetSource(r, _pictures.OfRecording(timerId));
+
+    /// <summary>Keeps what was known: the last report of a stream that stops comes when its file is gone.</summary>
+    private static void SetSource(StreamRecord r, StreamPicture? picture)
+    {
+        if (picture != null)
+        {
+            r.Source = picture.Label;
+            r.SourceDetail = picture.Detail;
         }
     }
 

@@ -127,6 +127,11 @@ public static class DashboardRenderer
             var type = TypeLabels.TryGetValue(r.Kind, out var t) ? t : r.Kind;
             c.Text(type, X(cType), X(mid - 2), X(15), r.Kind is StreamKinds.LiveTv ? Blue : r.Group == "recordings" ? Red : White,
                 maxWidth: X(cUser - cType - 12));
+            if (!string.IsNullOrEmpty(r.Source))
+            {
+                c.Text("Source " + r.Source, X(cType), X(mid + 17), X(12), Dim, maxWidth: X(cUser - cType - 12));
+            }
+
             c.Text(r.Kind == StreamKinds.Recording ? "Server" : r.User, X(cUser), X(mid - 2), X(15), White, maxWidth: X(cDevice - cUser - 12));
             c.Text(r.Kind == StreamKinds.Recording ? (r.Channel ?? "Live TV") : (r.Device ?? "-"), X(cDevice), X(mid - 2), X(15), White,
                 maxWidth: X(cPlay - cDevice - 12));

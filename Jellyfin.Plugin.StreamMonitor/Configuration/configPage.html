@@ -214,7 +214,7 @@
                             <div id="castMenu" class="sm-castmenu" role="menu" hidden></div>
                         </span></h3>
                     <div class="sm-tablescroll"><table id="nowTable" class="sm-plain">
-                        <thead><tr><th></th><th>Title</th><th>Type</th><th>Status</th><th>Duration</th><th>Progress</th><th>User</th><th>Device</th><th>Playback</th><th></th></tr></thead>
+                        <thead><tr><th></th><th>Title</th><th>Type</th><th>Status</th><th>Duration</th><th>Progress</th><th title="The picture at its source, whatever the player gets">Source</th><th>User</th><th>Device</th><th>Playback</th><th></th></tr></thead>
                         <tbody id="nowRows"></tbody>
                     </table></div>
                     <div id="nowNone" class="sm-empty" style="display:none">Nothing is streaming right now.</div>
@@ -252,7 +252,7 @@
                         <button id="btnClearHistory" is="emby-button" type="button" class="raised"><span>Clear history</span></button>
                     </div>
                     <div class="sm-tablescroll"><table id="histTable" class="sm-plain">
-                        <thead><tr><th></th><th>Title</th><th>Type</th><th>When</th><th>Duration</th><th>Watched</th><th>User</th><th>Device</th><th>Playback</th><th></th></tr></thead>
+                        <thead><tr><th></th><th>Title</th><th>Type</th><th>When</th><th>Duration</th><th>Watched</th><th title="The picture at its source, whatever the player gets">Source</th><th>User</th><th>Device</th><th>Playback</th><th></th></tr></thead>
                         <tbody id="histRows"></tbody>
                     </table></div>
                     <div id="histNone" class="sm-empty" style="display:none">Nothing in the history yet. Streams are added here when they end.</div>
@@ -768,6 +768,7 @@
                     }
                     var tx = document.createElement('div'); tx.className = 'ep'; tx.textContent = text; prog.appendChild(tx);
                     cell(tr, prog);
+                    cell(tr, s.Source || '-', s.SourceDetail || null, 'sm-nowrap');
 
                     cell(tr, s.User);
                     deviceCell(tr, s);
@@ -884,6 +885,7 @@
                     } else {
                         cell(tr, h.Completed ? 'Finished' : '-');
                     }
+                    cell(tr, h.Source || '-', h.SourceDetail || null, 'sm-nowrap');
                     cell(tr, h.User);
                     deviceCell(tr, h);
                     var pb = playback(h);

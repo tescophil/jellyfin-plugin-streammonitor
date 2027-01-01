@@ -34,6 +34,8 @@ It uses the same "Streaming now" layout as the [Plex TV](https://github.com/tesc
 - **Local media**: films, episodes, music, audiobooks and other videos, with a progress bar.
 - For each stream: user, device, app and address; **direct play, direct stream or transcoding** with codecs,
   resolution, bitrate, hardware acceleration, and why it is transcoding (hover the label).
+- The **source**: the resolution and codec of the original, whatever the player gets of it. Live TV is read from the stream itself, as
+  channels change size between programmes and adverts.
 - Buttons on each line: **pause / resume**, **stop** and **send a message** to that screen (for apps that take
   remote commands), and **stop recording** for recordings in progress.
 - When someone stops or changes channel, their line stays for up to 8 seconds, marked **Stopping**, until something new

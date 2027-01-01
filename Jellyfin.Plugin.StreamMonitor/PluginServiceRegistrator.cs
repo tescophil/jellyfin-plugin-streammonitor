@@ -11,6 +11,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     public void RegisterServices(IServiceCollection serviceCollection, IServerApplicationHost applicationHost)
     {
         serviceCollection.AddSingleton<HistoryStore>();
+        serviceCollection.AddSingleton<SourcePictures>();
         serviceCollection.AddSingleton<StreamDescriber>();
         serviceCollection.AddSingleton<MonitorViewers>();
         serviceCollection.AddSingleton<PlaybackTracker>();

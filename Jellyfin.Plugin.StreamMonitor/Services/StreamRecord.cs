@@ -67,6 +67,12 @@ public class StreamRecord
 
     public int? Bitrate { get; set; }
 
+    /// <summary>The size of the picture at its source, such as 1080p, whatever the player gets of it.</summary>
+    public string? Source { get; set; }
+
+    /// <summary>The source's codec and exact size.</summary>
+    public string? SourceDetail { get; set; }
+
     public string? HwAccel { get; set; }
 
     public string? Reasons { get; set; }
