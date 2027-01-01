@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.12.0.12",
+        "changelog": "- **See the original resolution of every stream.** Streaming now and History have a new **Source** column with the picture at its source, such as 2160p, with the codec and exact size under it. It shows for direct play and recordings too, not only for transcodes. The Live TV channel shows it under the type.\n- For Live TV and recordings it is read from the stream itself every 10 seconds, so it follows a channel that changes size between programmes and adverts. Streams already in the history have no source.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.12.0/stream-monitor_1.12.0.12.zip",
+        "checksum": "9b56b370cce1e510339ffa309ace7771",
+        "timestamp": "2027-01-01T13:21:45Z"
+      },
+      {
+        "version": "1.12.0.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **See the original resolution of every stream.** Streaming now and History have a new **Source** column with the picture at its source, such as 2160p, with the codec and exact size under it. It shows for direct play and recordings too, not only for transcodes. The Live TV channel shows it under the type.\n- For Live TV and recordings it is read from the stream itself every 10 seconds, so it follows a channel that changes size between programmes and adverts. Streams already in the history have no source.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.12.0/stream-monitor_1.12.0.11.zip",
+        "checksum": "2cf1e048d96503f02a94f285ac86cddf",
+        "timestamp": "2027-01-01T13:21:45Z"
+      },
+      {
         "version": "1.11.1.12",
         "changelog": "- The Live TV card on Jellyfin's dashboard now says **Programmes** instead of Programs.",
         "targetAbi": "12.0.0.0",
