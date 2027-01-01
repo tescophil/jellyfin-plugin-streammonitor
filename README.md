@@ -36,6 +36,8 @@ It uses the same "Streaming now" layout as the [Plex TV](https://github.com/tesc
   resolution, bitrate, hardware acceleration, and why it is transcoding (hover the label).
 - The **source**: the resolution and codec of the original, whatever the player gets of it. Live TV is read from the stream itself, as
   channels change size between programmes and adverts.
+- The **location** of the viewer: on the home network or remote, by the local networks set in Jellyfin, with their address.
+- The **CPU** use of each stream: fetching the channel (for the BBC, Pluto, Plex and Samsung TV plugins) and converting it for the player.
 - Buttons on each line: **pause / resume**, **stop** and **send a message** to that screen (for apps that take
   remote commands), and **stop recording** for recordings in progress.
 - When someone stops or changes channel, their line stays for up to 8 seconds, marked **Stopping**, until something new

@@ -87,6 +87,9 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
     /// <summary>When the stream with this key started (as far as the plugin saw), or null.</summary>
     public DateTime? StartOf(string key) => _open.TryGetValue(key, out var o) ? o.Record.Start : null;
 
+    /// <summary>Jellyfin's id of the playback with this key, or null when its player doesn't say.</summary>
+    public string? PlaySessionOf(string key) => _open.TryGetValue(key, out var o) ? o.Record.PlaySessionId : null;
+
     /// <summary>The streams Jellyfin reported as started and not (yet) as stopped.</summary>
     public IReadOnlyList<StreamRecord> Started()
     {
@@ -149,6 +152,7 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
             lock (open.Lock)
             {
                 open.LastSeen = DateTime.UtcNow;
+                open.Record.PlaySessionId = string.IsNullOrEmpty(e.PlaySessionId) ? open.Record.PlaySessionId : e.PlaySessionId;
                 _describer.Update(open.Record, e.Session, e.Item);
                 if (e.PlaybackPositionTicks is long pos && open.Record.Kind != StreamKinds.LiveTv)
                 {

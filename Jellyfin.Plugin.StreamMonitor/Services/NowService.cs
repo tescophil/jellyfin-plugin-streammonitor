@@ -1,3 +1,5 @@
+using MediaBrowser.Common.Net;
+using MediaBrowser.Controller.MediaEncoding;
 using Jellyfin.Plugin.Shared.Cpu;
 using MediaBrowser.Controller.Session;
 using Microsoft.Extensions.Logging;
@@ -57,11 +59,15 @@ public class NowService
     private readonly StreamDescriber _describer;
     private readonly PlaybackTracker _tracker;
     private readonly MonitorViewers _viewers;
+    private readonly ITranscodeManager _transcodes;
+    private readonly INetworkManager _network;
     private readonly ILogger<NowService> _logger;
     private readonly StoppingRows _stopping = new();
 
-    public NowService(ISessionManager sessions, StreamDescriber describer, PlaybackTracker tracker, MonitorViewers viewers, ILogger<NowService> logger)
+    public NowService(ISessionManager sessions, StreamDescriber describer, PlaybackTracker tracker, MonitorViewers viewers, ITranscodeManager transcodes, INetworkManager network, ILogger<NowService> logger)
     {
+        _transcodes = transcodes;
+        _network = network;
         _viewers = viewers;
         _sessions = sessions;
         _describer = describer;
@@ -80,6 +86,7 @@ public class NowService
                 if (_describer.Describe(s) is { } r)
                 {
                     r.Start = _tracker.StartOf(r.Id) ?? now;
+                    r.PlaySessionId = _tracker.PlaySessionOf(r.Id);
                     rows.Add(r);
                 }
             }
@@ -94,7 +101,13 @@ public class NowService
         rows.AddRange(_tracker.Recordings());
         rows.AddRange(_viewers.Now());
         rows = rows.OrderBy(r => r.Start).ToList();
+        foreach (var r in rows)
+        {
+            r.Location = r.Kind == StreamKinds.Recording ? null : LocationOf(r.Address);
+        }
+
         var cpu = CpuUse.Read();
+        StreamCpu.Fill(rows, cpu, id => PidOf(_transcodes.GetTranscodingJob(id)));
         return new NowSnapshot
         {
             Now = now,
@@ -120,5 +133,30 @@ public class NowService
             },
             RefreshSeconds = Math.Clamp(Plugin.Instance!.Configuration.RefreshSeconds, 2, 60)
         };
+    }
+
+    private static int? PidOf(TranscodingJob? job)
+    {
+        try
+        {
+            return job?.Process is { HasExited: false } p ? p.Id : null;
+        }
+        catch (InvalidOperationException)
+        {
+            // It ended while we looked.
+            return null;
+        }
+    }
+
+    /// <summary>Whether a viewer is at home, by Jellyfin's own list of local networks (Dashboard, Networking).</summary>
+    private string? LocationOf(string? address)
+    {
+        if (!System.Net.IPAddress.TryParse(address, out var ip))
+        {
+            return null;
+        }
+
+        ip = ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip;
+        return System.Net.IPAddress.IsLoopback(ip) || _network.IsInLocalNetwork(ip) ? "Home network" : "Remote";
     }
 }

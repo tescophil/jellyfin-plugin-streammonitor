@@ -125,7 +125,7 @@ public class ChannelStreamer
 
         var container = mp4
             ? new[] { "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-frag_duration", "1000000", "-flush_packets", "1", "pipe:1" }
-            : new[] { "-f", "mpegts", "-mpegts_flags", "+resend_headers", "-muxrate", TvMuxRate, "-flush_packets", "1", "pipe:1" };
+            : new[] { "-metadata", "service_name=livetv-streammonitor-" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(6)).ToLowerInvariant(), "-f", "mpegts", "-mpegts_flags", "+resend_headers", "-muxrate", TvMuxRate, "-flush_packets", "1", "pipe:1" };
         foreach (var a in container)
         {
             psi.ArgumentList.Add(a);
