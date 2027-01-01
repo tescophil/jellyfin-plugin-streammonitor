@@ -61,11 +61,13 @@ public class NowService
     private readonly MonitorViewers _viewers;
     private readonly ITranscodeManager _transcodes;
     private readonly INetworkManager _network;
+    private readonly RemotePlaces _places;
     private readonly ILogger<NowService> _logger;
     private readonly StoppingRows _stopping = new();
 
-    public NowService(ISessionManager sessions, StreamDescriber describer, PlaybackTracker tracker, MonitorViewers viewers, ITranscodeManager transcodes, INetworkManager network, ILogger<NowService> logger)
+    public NowService(ISessionManager sessions, StreamDescriber describer, PlaybackTracker tracker, MonitorViewers viewers, ITranscodeManager transcodes, INetworkManager network, RemotePlaces places, ILogger<NowService> logger)
     {
+        _places = places;
         _transcodes = transcodes;
         _network = network;
         _viewers = viewers;
@@ -148,7 +150,7 @@ public class NowService
         }
     }
 
-    /// <summary>Whether a viewer is at home, by Jellyfin's own list of local networks (Dashboard, Networking).</summary>
+    /// <summary>Whether a viewer is at home, by Jellyfin's own list of local networks (Dashboard, Networking), and otherwise where, when that is turned on.</summary>
     private string? LocationOf(string? address)
     {
         if (!System.Net.IPAddress.TryParse(address, out var ip))
@@ -157,6 +159,11 @@ public class NowService
         }
 
         ip = ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip;
-        return System.Net.IPAddress.IsLoopback(ip) || _network.IsInLocalNetwork(ip) ? "Home network" : "Remote";
+        if (System.Net.IPAddress.IsLoopback(ip) || _network.IsInLocalNetwork(ip))
+        {
+            return "Home network";
+        }
+
+        return (Plugin.Instance!.Configuration.LookUpPlaces ? _places.Of(ip) : null) ?? "Remote";
     }
 }

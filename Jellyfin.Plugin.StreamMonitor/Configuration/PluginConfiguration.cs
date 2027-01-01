@@ -25,6 +25,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Add Live TV recordings the server made to the history.</summary>
     public bool RecordRecordings { get; set; } = true;
 
+    /// <summary>Look up the town and country of viewers who aren't at home. Off by default: it sends their address to api.country.is.</summary>
+    public bool LookUpPlaces { get; set; }
+
     /// <summary>Show a Live TV card with the library totals on Jellyfin's own dashboard page.</summary>
     public bool DashboardCard { get; set; } = true;
 
