@@ -149,7 +149,7 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
             lock (open.Lock)
             {
                 open.LastSeen = DateTime.UtcNow;
-                _describer.Update(open.Record, e.Session);
+                _describer.Update(open.Record, e.Session, e.Item);
                 if (e.PlaybackPositionTicks is long pos && open.Record.Kind != StreamKinds.LiveTv)
                 {
                     open.Record.PositionTicks = pos;
@@ -358,6 +358,15 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
                     r.Ends = t.EndDate;
                     return r;
                 });
+        }
+
+        foreach (var t in active)
+        {
+            if (_recordings.TryGetValue("rec|" + t.Id, out var r))
+            {
+                // The recordings themselves go by the timer's own id, not the one Jellyfin shows.
+                _describer.UpdateRecording(r, t.ExternalId);
+            }
         }
 
         var ids = active.Select(t => "rec|" + t.Id).ToHashSet();
