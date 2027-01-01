@@ -10,6 +10,8 @@
     <Compile Include="../Jellyfin.Plugin.StreamMonitor/ScheduledTasks/RefreshOrder.cs" />
     <Compile Include="../Jellyfin.Plugin.StreamMonitor/Services/StoppingRows.cs" />
     <Compile Include="../Jellyfin.Plugin.StreamMonitor/Services/StreamRecord.cs" />
+    <Compile Include="../Jellyfin.Plugin.StreamMonitor/Services/RemotePlaces.cs" />
+    <Compile Include="../Jellyfin.Plugin.StreamMonitor/Services/Activity.cs" />
     <Compile Include="../Jellyfin.Plugin.StreamMonitor/Services/StreamCpu.cs" />
     <Compile Include="../Jellyfin.Plugin.StreamMonitor/Shared/CpuUse.cs" />
     <Compile Include="../Jellyfin.Plugin.StreamMonitor/WebScript.cs" />

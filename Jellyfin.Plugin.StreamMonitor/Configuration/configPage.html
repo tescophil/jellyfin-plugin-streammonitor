@@ -312,6 +312,10 @@
                             <input id="RefreshSeconds" is="emby-input" type="number" min="2" max="60" />
                         </div>
                         <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label"><input id="LookUpPlaces" type="checkbox" is="emby-checkbox" /><span>Show the town and country of remote viewers</span></label>
+                            <div class="fieldDescription checkboxFieldDescription">Looks up where viewers outside your home network are, for the Location column in Streaming now. This sends their IP address to <b>api.country.is</b>, a free service. The answer is kept for a week, or until Jellyfin restarts. Addresses on your home network and other private ones, such as Tailscale's, are never sent. The town is only an estimate and can be far off.</div>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label"><input id="DashboardCard" type="checkbox" is="emby-checkbox" /><span>Show a Live TV card on Jellyfin's dashboard</span></label>
                             <div class="fieldDescription checkboxFieldDescription">Next to Movies, Series and the other totals: how many Live TV channels there are, and how many programmes the guide has for them. Reload the page after changing this.</div>
                         </div>
@@ -1065,6 +1069,7 @@
                     numFields.forEach(function (f) { el(f).value = c[f]; });
                     el('RecordRecordings').checked = !!c.RecordRecordings;
                     el('DashboardCard').checked = !!c.DashboardCard;
+                    el('LookUpPlaces').checked = !!c.LookUpPlaces;
                     el('ChannelEnabled').checked = !!c.ChannelEnabled;
                     el('ChannelNumber').value = c.ChannelNumber || '';
                     el('ChannelHeight').value = String(c.ChannelHeight >= 1080 ? 1080 : 720);
@@ -1165,6 +1170,7 @@
                     numFields.forEach(function (f) { var n = parseInt(el(f).value, 10); if (!isNaN(n)) { c[f] = n; } });
                     c.RecordRecordings = el('RecordRecordings').checked;
                     c.DashboardCard = el('DashboardCard').checked;
+                    c.LookUpPlaces = el('LookUpPlaces').checked;
                     c.ChannelEnabled = el('ChannelEnabled').checked;
                     c.ChannelNumber = el('ChannelNumber').value.trim();
                     c.ChannelHeight = parseInt(el('ChannelHeight').value, 10) || 720;
