@@ -153,6 +153,7 @@ public static class DashboardRenderer
             {
                 var (label, col) = r.Method switch
                 {
+                    "Transcode" when r.Repackaged => ("Repackaging", Blue),
                     "Transcode" => ("Transcoding", Amber),
                     "DirectStream" => ("Direct stream", Blue),
                     "DirectPlay" => ("Direct play", Green),
@@ -335,7 +336,7 @@ public static class DashboardRenderer
             parts.Add(Rate(b));
         }
 
-        if (r.Method == "Transcode" && !string.IsNullOrEmpty(r.HwAccel))
+        if (r.Transcoded && !string.IsNullOrEmpty(r.HwAccel))
         {
             parts.Add(r.HwAccel);
         }

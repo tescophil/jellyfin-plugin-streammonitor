@@ -106,6 +106,11 @@ public class NowService
         foreach (var r in rows)
         {
             r.Location = r.Kind == StreamKinds.Recording ? null : LocationOf(r.Address);
+            if (r.Method == "Transcode" && r.VideoDirect == null && r.PlaySessionId != null)
+            {
+                // Jellyfin can take until the end to report this itself.
+                r.VideoDirect = StreamRecord.VideoCopiedBy(ArgumentsOf(_transcodes.GetTranscodingJob(r.PlaySessionId)));
+            }
         }
 
         var cpu = CpuUse.Read();
@@ -121,7 +126,7 @@ public class NowService
                 Recording = rows.Count(r => r.Kind == StreamKinds.Recording),
                 Local = rows.Count(r => r.Group == "local"),
                 Recordings = rows.Count(r => r.Group == "recordings"),
-                Transcoding = rows.Count(r => r.Method == "Transcode" && !r.Stopping),
+                Transcoding = rows.Count(r => r.Transcoded && !r.Stopping),
                 Bandwidth = rows.Where(r => r.Kind != StreamKinds.Recording && !r.Stopping).Sum(r => (long)(r.Bitrate ?? 0))
             },
             Cpu = new NowCpu
@@ -135,6 +140,18 @@ public class NowService
             },
             RefreshSeconds = Math.Clamp(Plugin.Instance!.Configuration.RefreshSeconds, 2, 60)
         };
+    }
+
+    private static string? ArgumentsOf(TranscodingJob? job)
+    {
+        try
+        {
+            return job?.Process?.StartInfo.Arguments;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private static int? PidOf(TranscodingJob? job)
