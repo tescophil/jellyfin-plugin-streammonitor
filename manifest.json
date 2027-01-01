@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.13.0.12",
+        "changelog": "- **See where each viewer is watching from.** Streaming now has a **Location** column: Home network or Remote, with the viewer's address under it. It goes by the local networks set in Jellyfin under Dashboard > Networking.\n- **CPU use for each stream.** A new **CPU** column shows what the ffmpegs for that stream use, as a percent of the whole machine. For channels of the BBC TV, Pluto TV, Plex TV and Samsung TV plugins it is split into the feed (fetching the channel, shared by everybody on it) and the playback (converting it for that player). Films, episodes and recordings show theirs too.\n- The Live TV channel shows both as well.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.13.0/stream-monitor_1.13.0.12.zip",
+        "checksum": "4c0bfd11934e739331804676c661cc5e",
+        "timestamp": "2027-01-01T15:43:44Z"
+      },
+      {
+        "version": "1.13.0.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **See where each viewer is watching from.** Streaming now has a **Location** column: Home network or Remote, with the viewer's address under it. It goes by the local networks set in Jellyfin under Dashboard > Networking.\n- **CPU use for each stream.** A new **CPU** column shows what the ffmpegs for that stream use, as a percent of the whole machine. For channels of the BBC TV, Pluto TV, Plex TV and Samsung TV plugins it is split into the feed (fetching the channel, shared by everybody on it) and the playback (converting it for that player). Films, episodes and recordings show theirs too.\n- The Live TV channel shows both as well.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.13.0/stream-monitor_1.13.0.11.zip",
+        "checksum": "d48ab3e6fad9c17103220b031f03d9cf",
+        "timestamp": "2027-01-01T15:43:44Z"
+      },
+      {
         "version": "1.12.0.12",
         "changelog": "- **See the original resolution of every stream.** Streaming now and History have a new **Source** column with the picture at its source, such as 2160p, with the codec and exact size under it. It shows for direct play and recordings too, not only for transcodes. The Live TV channel shows it under the type.\n- For Live TV and recordings it is read from the stream itself every 10 seconds, so it follows a channel that changes size between programmes and adverts. Streams already in the history have no source.",
         "targetAbi": "12.0.0.0",
