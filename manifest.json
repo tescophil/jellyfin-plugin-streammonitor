@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.15.0.12",
+        "changelog": "- **\"Repackaging\" and \"Transcoding\" are now told apart.** Jellyfin uses one name for both, but when the video is only copied into another format for the player it takes next to no CPU. That is now shown as **Repackaging** in blue, in Streaming now, the history and the Live TV channel. **Transcoding** means the video is really being re-encoded, and the Transcoding count only counts those.\n- The history no longer says \"Direct play\" for a stream that was transcoded until you stopped it.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.15.0/stream-monitor_1.15.0.12.zip",
+        "checksum": "b86f6e945aaed4e5ab629593f2704555",
+        "timestamp": "2027-01-01T17:28:00Z"
+      },
+      {
+        "version": "1.15.0.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **\"Repackaging\" and \"Transcoding\" are now told apart.** Jellyfin uses one name for both, but when the video is only copied into another format for the player it takes next to no CPU. That is now shown as **Repackaging** in blue, in Streaming now, the history and the Live TV channel. **Transcoding** means the video is really being re-encoded, and the Transcoding count only counts those.\n- The history no longer says \"Direct play\" for a stream that was transcoded until you stopped it.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.15.0/stream-monitor_1.15.0.11.zip",
+        "checksum": "f4f279f8362d11cebf04fdd7ed171464",
+        "timestamp": "2027-01-01T17:28:00Z"
+      },
+      {
         "version": "1.14.0.12",
         "changelog": "- **See the town and country of remote viewers.** The Location column can show, for example, \"Manchester, UK\" instead of \"Remote\". Turn on **Show the town and country of remote viewers** under Display in the plugin's settings.\n- It is off by default, because it sends the remote viewer's IP address to a free outside service, api.country.is. Addresses on your home network and other private ones are never sent. The town is only an estimate.",
         "targetAbi": "12.0.0.0",
