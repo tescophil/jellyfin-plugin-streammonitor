@@ -74,6 +74,34 @@ public class StreamRecord
     /// <summary>DirectPlay, DirectStream, Transcode, or null when not known (recordings).</summary>
     public string? Method { get; set; }
 
+    /// <summary>The playback <see cref="Method"/> is about.</summary>
+    private string? _methodOf;
+
+    /// <summary>
+    /// Takes over how Jellyfin says it is played. When its transcode has just ended, as when the viewer stops, Jellyfin turns the
+    /// player's last report into direct play. A player that really switches starts a new playback.
+    /// </summary>
+    internal void SetMethod(string? method)
+    {
+        if (method == null || (Method == "Transcode" && method == "DirectPlay" && PlaySessionId != null && _methodOf == PlaySessionId))
+        {
+            return;
+        }
+
+        Method = method;
+        _methodOf = PlaySessionId;
+    }
+
+    /// <summary>Whether Jellyfin's ffmpeg copies the picture, by its arguments. Null when they don't say, as for music.</summary>
+    internal static bool? VideoCopiedBy(string? arguments) =>
+        System.Text.RegularExpressions.Regex.Match(arguments ?? string.Empty, @"-codec:v:0 (\S+)") is { Success: true } m ? m.Groups[1].Value == "copy" : null;
+
+    /// <summary>Jellyfin calls it a transcode too when it only puts the picture in another container for the player, which takes next to no CPU.</summary>
+    internal bool Repackaged => Method == "Transcode" && VideoDirect == true;
+
+    /// <summary>The picture (or the music) is really re-encoded.</summary>
+    internal bool Transcoded => Method == "Transcode" && !Repackaged;
+
     public bool Paused { get; set; }
 
     public string? VideoCodec { get; set; }

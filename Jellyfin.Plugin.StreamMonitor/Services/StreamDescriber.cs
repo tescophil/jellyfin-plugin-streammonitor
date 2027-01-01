@@ -77,7 +77,7 @@ public class StreamDescriber
             r.Stale = r.LastSeenSeconds > StaleSeconds;
         }
 
-        r.Method = ps?.PlayMethod?.ToString() ?? r.Method;
+        r.SetMethod(ps?.PlayMethod?.ToString());
         r.Paused = ps?.IsPaused ?? false;
         if (ps?.PositionTicks is long pos && r.Kind != StreamKinds.LiveTv)
         {

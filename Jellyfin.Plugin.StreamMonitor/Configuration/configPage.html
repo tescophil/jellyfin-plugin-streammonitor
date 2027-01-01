@@ -512,13 +512,15 @@
                 s.appendChild(icon(t[1])); s.appendChild(document.createTextNode(t[0]));
                 cell(tr, s, r.Kind === 'LiveTv' || r.Kind === 'Recording' ? null : (r.Channel || null));
             }
+            // Jellyfin calls it a transcode too when the video is only copied into another container, which takes next to no CPU.
+            function repackaged(r) { return r.Method === 'Transcode' && r.VideoDirect === true; }
             function playback(r) {
                 if (r.Kind === 'Recording') { return [document.createTextNode('Server recording'), null]; }
                 var pill = document.createElement('span');
-                var m = r.Method;
-                pill.className = 'sm-pill ' + (m === 'Transcode' ? 'tc' : m === 'DirectStream' ? 'ds' : 'dp');
-                pill.textContent = m === 'Transcode' ? 'Transcoding' : m === 'DirectStream' ? 'Direct stream' : m === 'DirectPlay' ? 'Direct play' : (m || '-');
-                if (r.Reasons) { pill.title = 'Why: ' + r.Reasons.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/,\s*/g, ', '); }
+                var m = repackaged(r) ? 'Repackage' : r.Method;
+                pill.className = 'sm-pill ' + (m === 'Transcode' ? 'tc' : m === 'DirectStream' || m === 'Repackage' ? 'ds' : 'dp');
+                pill.textContent = m === 'Transcode' ? 'Transcoding' : m === 'Repackage' ? 'Repackaging' : m === 'DirectStream' ? 'Direct stream' : m === 'DirectPlay' ? 'Direct play' : (m || '-');
+                if (r.Reasons) { pill.title = (m === 'Repackage' ? 'The video is copied, not re-encoded. ' : '') + 'Why: ' + r.Reasons.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/,\s*/g, ', '); }
                 var codec = [];
                 if (r.VideoCodec) { codec.push(r.VideoDirect ? r.VideoCodec + ' (copy)' : r.VideoCodec); }
                 if (r.AudioCodec) { codec.push(r.AudioDirect ? r.AudioCodec + ' (copy)' : r.AudioCodec); }
@@ -700,7 +702,7 @@
             }
             function matchesGroup(r, g) {
                 if (!g) { return true; }
-                if (g === 'transcode') { return r.Method === 'Transcode'; }
+                if (g === 'transcode') { return r.Method === 'Transcode' && !repackaged(r); }
                 return r.Group === g;
             }
             function renderNow() {
