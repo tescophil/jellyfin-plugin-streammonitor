@@ -50,6 +50,27 @@ public class StreamRecord
 
     public string? Address { get; set; }
 
+    /// <summary>Where the viewer is: on the home network or somewhere else. Only in Streaming now.</summary>
+    public string? Location { get; set; }
+
+    /// <summary>The CPU use of the ffmpegs for this stream, as a percent of the whole machine; null when there are none. Only in Streaming now.</summary>
+    public double? Cpu { get; set; }
+
+    /// <summary>The part of <see cref="Cpu"/> that fetches the channel, which everybody on the channel shares.</summary>
+    public double? FeedCpu { get; set; }
+
+    /// <summary>The part of <see cref="Cpu"/> that repackages or re-encodes it for this player.</summary>
+    public double? PlaybackCpu { get; set; }
+
+    /// <summary>The name a TV plugin gave the channel's stream, which is on its ffmpeg's command line too.</summary>
+    internal string? FeedName { get; set; }
+
+    /// <summary>Jellyfin's id of the live stream.</summary>
+    internal string? LiveId { get; set; }
+
+    /// <summary>Jellyfin's id of this playback, by which it knows its transcode.</summary>
+    internal string? PlaySessionId { get; set; }
+
     /// <summary>DirectPlay, DirectStream, Transcode, or null when not known (recordings).</summary>
     public string? Method { get; set; }
 

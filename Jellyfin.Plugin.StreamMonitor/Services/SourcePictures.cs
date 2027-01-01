@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Text;
+using System.Text.RegularExpressions;
 using Jellyfin.Plugin.Shared.Picture;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Configuration;
@@ -15,7 +17,7 @@ namespace Jellyfin.Plugin.StreamMonitor.Services;
 /// The picture each stream has at its source, whatever the player gets of it. For Live TV and recordings that is read from the
 /// file Jellyfin is saving them in, as a channel's size changes between programmes and adverts.
 /// </summary>
-public class SourcePictures
+public partial class SourcePictures
 {
     private const long FirstLook = 32L * 1024 * 1024;
     private const long NextLook = 16L * 1024 * 1024;
@@ -57,6 +59,20 @@ public class SourcePictures
             return null;
         }
     }
+
+    /// <summary>
+    /// The live stream a session plays: Jellyfin's id for it, and the name its TV plugin gave it. The plugin's ffmpeg writes that name
+    /// into the stream, and has it on its command line, so this tells which ffmpeg fetches it. Null for other tuners.
+    /// </summary>
+    public (string? Id, string? Name) LiveOf(SessionInfo session) =>
+        session.PlayState?.LiveStreamId is { Length: > 0 } id && _sources.GetLiveStreamInfo(id) is { } live
+            ? (live.UniqueId, _files.GetValueOrDefault(Path.Combine(_config.GetTranscodePath(), live.UniqueId + ".ts"))?.Name)
+            : (null, null);
+
+    /// <summary>The same name for a recording in progress.</summary>
+    /// <param name="timerId">The own (external) id of its Live TV timer.</param>
+    public string? NameOfRecording(string? timerId) =>
+        string.IsNullOrEmpty(timerId) || _recordings.GetActiveRecordingPath(timerId) is not { Length: > 0 } path ? null : _files.GetValueOrDefault(path)?.Name;
 
     /// <summary>The source of a recording in progress.</summary>
     /// <param name="timerId">The own (external) id of its Live TV timer.</param>
@@ -115,6 +131,11 @@ public class SourcePictures
                 while ((read = file.Read(buffer)) > 0)
                 {
                     w.Scan.Feed(buffer.AsSpan(0, read));
+                    if (w.Name == null && buffer.AsSpan(0, read).IndexOf("livetv-"u8) is var at and >= 0
+                        && StreamName().Match(Encoding.ASCII.GetString(buffer, at, Math.Min(60, read - at))) is { Success: true } name)
+                    {
+                        w.Name = name.Value;
+                    }
                 }
 
                 w.Read = file.Position;
@@ -128,9 +149,14 @@ public class SourcePictures
         }
     }
 
+    [GeneratedRegex("^livetv-[a-z0-9]+-[0-9a-f]{12}", RegexOptions.CultureInvariant)]
+    private static partial Regex StreamName();
+
     private sealed class Watched
     {
         public PictureScan Scan { get; } = new();
+
+        public string? Name { get; set; }
 
         public long Read { get; set; }
 

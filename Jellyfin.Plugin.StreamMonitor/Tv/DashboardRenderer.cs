@@ -137,7 +137,7 @@ public static class DashboardRenderer
                 maxWidth: X(cPlay - cDevice - 12));
             if (r.Kind != StreamKinds.Recording && !string.IsNullOrEmpty(r.Client))
             {
-                c.Text(r.Client, X(cDevice), X(mid + 17), X(12), Dim, maxWidth: X(cPlay - cDevice - 12));
+                c.Text(r.Location == null ? r.Client : r.Client + " · " + r.Location, X(cDevice), X(mid + 17), X(12), Dim, maxWidth: X(cPlay - cDevice - 12));
             }
 
             // Playback: coloured pill + codecs.
@@ -197,6 +197,7 @@ public static class DashboardRenderer
             }
 
             var note = r.Stopping ? "Stopping" : r.Stale ? "Not responding" : r.Paused ? "Paused" : "since " + r.Start.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture);
+            note += r.Cpu is { } use ? " · CPU " + Pct(use) : string.Empty;
             c.Text(note, X(cProg), X(mid + (frac == null ? 17 : 19)), X(11), r.Stopping || r.Stale || r.Paused ? Amber : Dim);
 
             ry += RowH;

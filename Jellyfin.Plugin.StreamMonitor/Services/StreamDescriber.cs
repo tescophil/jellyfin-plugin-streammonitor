@@ -67,6 +67,7 @@ public class StreamDescriber
     public void Update(StreamRecord r, SessionInfo session, BaseItem? item = null)
     {
         SetSource(r, _pictures.Of(session, item));
+        (r.LiveId, r.FeedName) = _pictures.LiveOf(session);
         var ps = session.PlayState;
         // Paused apps stop sending progress but keep their connection (and so their activity time) alive.
         var seen = session.LastPlaybackCheckIn > session.LastActivityDate ? session.LastPlaybackCheckIn : session.LastActivityDate;
@@ -120,7 +121,11 @@ public class StreamDescriber
     }
 
     /// <summary>Notes a recording's source picture.</summary>
-    public void UpdateRecording(StreamRecord r, string? timerId) => SetSource(r, _pictures.OfRecording(timerId));
+    public void UpdateRecording(StreamRecord r, string? timerId)
+    {
+        SetSource(r, _pictures.OfRecording(timerId));
+        r.FeedName = _pictures.NameOfRecording(timerId);
+    }
 
     /// <summary>Keeps what was known: the last report of a stream that stops comes when its file is gone.</summary>
     private static void SetSource(StreamRecord r, StreamPicture? picture)
