@@ -13,6 +13,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<HistoryStore>();
         serviceCollection.AddSingleton<SourcePictures>();
         serviceCollection.AddSingleton<StreamDescriber>();
+        serviceCollection.AddSingleton<LostTranscodes>();
         serviceCollection.AddSingleton<MonitorViewers>();
         serviceCollection.AddSingleton<PlaybackTracker>();
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<PlaybackTracker>());

@@ -63,12 +63,14 @@ public class NowService
     private readonly MonitorCpu _monitor;
     private readonly INetworkManager _network;
     private readonly RemotePlaces _places;
+    private readonly LostTranscodes _lost;
     private readonly ILogger<NowService> _logger;
     private readonly StoppingRows _stopping = new();
 
-    public NowService(ISessionManager sessions, StreamDescriber describer, PlaybackTracker tracker, MonitorViewers viewers, ITranscodeManager transcodes, INetworkManager network, RemotePlaces places, MonitorCpu monitor, ILogger<NowService> logger)
+    public NowService(ISessionManager sessions, StreamDescriber describer, PlaybackTracker tracker, MonitorViewers viewers, ITranscodeManager transcodes, INetworkManager network, RemotePlaces places, LostTranscodes lost, MonitorCpu monitor, ILogger<NowService> logger)
     {
         _places = places;
+        _lost = lost;
         _monitor = monitor;
         _transcodes = transcodes;
         _network = network;
@@ -82,6 +84,7 @@ public class NowService
     public NowSnapshot Snapshot()
     {
         var now = DateTime.UtcNow;
+        var cpu = CpuUse.Read();
         var rows = new List<StreamRecord>();
         foreach (var s in _sessions.Sessions.Where(s => s.FullNowPlayingItem != null))
         {
@@ -91,6 +94,7 @@ public class NowService
                 {
                     r.Start = _tracker.StartOf(r.Id) ?? now;
                     r.PlaySessionId = _tracker.PlaySessionOf(r.Id);
+                    _lost.Correct(r, s, cpu.Ffmpegs);
                     rows.Add(r);
                 }
             }
@@ -108,14 +112,13 @@ public class NowService
         foreach (var r in rows)
         {
             r.Location = r.Kind == StreamKinds.Recording ? null : LocationOf(r.Address);
-            if (r.Method == "Transcode" && r.VideoDirect == null && r.PlaySessionId != null)
+            if (r.Method == "Transcode" && r.VideoDirect == null && (r.TranscodeId ?? r.PlaySessionId) is { } playback)
             {
                 // Jellyfin can take until the end to report this itself.
-                r.VideoDirect = StreamRecord.VideoCopiedBy(ArgumentsOf(_transcodes.GetTranscodingJob(r.PlaySessionId)));
+                r.VideoDirect = StreamRecord.VideoCopiedBy(LostTranscodes.ArgumentsOf(_transcodes.GetTranscodingJob(playback)));
             }
         }
 
-        var cpu = CpuUse.Read();
         StreamCpu.Fill(rows, cpu, id => PidOf(_transcodes.GetTranscodingJob(id)), _monitor.Of);
         return new NowSnapshot
         {
@@ -142,18 +145,6 @@ public class NowService
             },
             RefreshSeconds = Math.Clamp(Plugin.Instance!.Configuration.RefreshSeconds, 2, 60)
         };
-    }
-
-    private static string? ArgumentsOf(TranscodingJob? job)
-    {
-        try
-        {
-            return job?.Process?.StartInfo.Arguments;
-        }
-        catch (InvalidOperationException)
-        {
-            return null;
-        }
     }
 
     private static int? PidOf(TranscodingJob? job)
