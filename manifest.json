@@ -9,6 +9,22 @@
     "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-streammonitor/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.16.0.12",
+        "changelog": "- **Every stream now has a CPU figure.** The monitor's own stream shows what it uses too, whether it is cast, opened by a direct link or watched as the Live TV channel: drawing the pictures and making the video. Before, it showed \"-\".\n- Streams that need no ffmpeg, such as direct play, now show **~0%** with \"no ffmpeg\". Jellyfin only passes the data on for those, which is too little to measure for each stream. A \"-\" is left for when it isn't known yet, such as in a channel's first moments.\n- Recordings that Jellyfin saves with its own ffmpeg show what that uses.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.16.0/stream-monitor_1.16.0.12.zip",
+        "checksum": "59a807d138b97d37667943914da56248",
+        "timestamp": "2027-01-02T12:46:01Z"
+      },
+      {
+        "version": "1.16.0.11",
+        "changelog": "Build for Jellyfin 10.11.x.\n\n- **Every stream now has a CPU figure.** The monitor's own stream shows what it uses too, whether it is cast, opened by a direct link or watched as the Live TV channel: drawing the pictures and making the video. Before, it showed \"-\".\n- Streams that need no ffmpeg, such as direct play, now show **~0%** with \"no ffmpeg\". Jellyfin only passes the data on for those, which is too little to measure for each stream. A \"-\" is left for when it isn't known yet, such as in a channel's first moments.\n- Recordings that Jellyfin saves with its own ffmpeg show what that uses.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/tescophil/jellyfin-plugin-streammonitor/releases/download/v1.16.0/stream-monitor_1.16.0.11.zip",
+        "checksum": "84e76225add2cd6303fc4ea1151b764d",
+        "timestamp": "2027-01-02T12:46:01Z"
+      },
+      {
         "version": "1.15.0.12",
         "changelog": "- **\"Repackaging\" and \"Transcoding\" are now told apart.** Jellyfin uses one name for both, but when the video is only copied into another format for the player it takes next to no CPU. That is now shown as **Repackaging** in blue, in Streaming now, the history and the Live TV channel. **Transcoding** means the video is really being re-encoded, and the Transcoding count only counts those.\n- The history no longer says \"Direct play\" for a stream that was transcoded until you stopped it.",
         "targetAbi": "12.0.0.0",
