@@ -38,6 +38,8 @@ It uses the same "Streaming now" layout as the [Plex TV](https://github.com/tesc
   channels change size between programmes and adverts.
 - The **location** of the viewer: on the home network or remote, by the local networks set in Jellyfin, with their address. For remote viewers it can show the town and country instead (**Show the town and country of remote viewers** on the settings page). That is off by default, as it sends their IP address to [api.country.is](https://country.is).
 - The **CPU** use of each stream: fetching the channel (for the BBC, Pluto, Plex and Samsung TV plugins) and converting it for the player.
+  The monitor's own stream counts too: drawing the pictures and making the video. **~0%** means no ffmpeg is working for the stream, as with direct play: Jellyfin only
+  passes the data on, which is too little to measure for each stream.
 - Buttons on each line: **pause / resume**, **stop** and **send a message** to that screen (for apps that take
   remote commands), and **stop recording** for recordings in progress.
 - When someone stops or changes channel, their line stays for up to 8 seconds, marked **Stopping**, until something new

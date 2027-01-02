@@ -49,15 +49,17 @@ public class ChannelStreamer
     private readonly IMediaEncoder _encoder;
     private readonly NowService _now;
     private readonly HistoryStore _history;
+    private readonly MonitorCpu _cpu;
     private readonly IServerApplicationHost _host;
     private readonly ILogger<ChannelStreamer> _logger;
 
-    public ChannelStreamer(IMediaEncoder encoder, NowService now, HistoryStore history, IServerApplicationHost host, ILogger<ChannelStreamer> logger)
+    public ChannelStreamer(IMediaEncoder encoder, NowService now, HistoryStore history, IServerApplicationHost host, MonitorCpu cpu, ILogger<ChannelStreamer> logger)
     {
         _encoder = encoder;
         _now = now;
         _history = history;
         _host = host;
+        _cpu = cpu;
         _logger = logger;
     }
 
@@ -88,8 +90,9 @@ public class ChannelStreamer
     /// <summary>
     /// Streams the channel into output until the viewer goes away (ct) or something fails. mp4 = fragmented MP4
     /// (what a Cast device plays from a URL) instead of MPEG-TS (what Jellyfin's Live TV tuner reads).
+    /// viewer = the row that shows this viewer; the Live TV stream is known by the name in it instead.
     /// </summary>
-    public async Task RunAsync(Stream output, CancellationToken ct, bool mp4 = false)
+    public async Task RunAsync(Stream output, CancellationToken ct, bool mp4 = false, string? viewer = null)
     {
         var (w, h) = Size();
         var headStart = mp4 ? Mp4HeadStartSeconds : TvHeadStartSeconds;
@@ -123,9 +126,10 @@ public class ChannelStreamer
             psi.ArgumentList.Add(a);
         }
 
+        var name = "livetv-streammonitor-" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(6)).ToLowerInvariant();
         var container = mp4
             ? new[] { "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-frag_duration", "1000000", "-flush_packets", "1", "pipe:1" }
-            : new[] { "-metadata", "service_name=livetv-streammonitor-" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(6)).ToLowerInvariant(), "-f", "mpegts", "-mpegts_flags", "+resend_headers", "-muxrate", TvMuxRate, "-flush_packets", "1", "pipe:1" };
+            : new[] { "-metadata", "service_name=" + name, "-f", "mpegts", "-mpegts_flags", "+resend_headers", "-muxrate", TvMuxRate, "-flush_packets", "1", "pipe:1" };
         foreach (var a in container)
         {
             psi.ArgumentList.Add(a);
@@ -133,6 +137,7 @@ public class ChannelStreamer
 
         using var proc = new Process { StartInfo = psi };
         proc.Start();
+        using var run = _cpu.Started(viewer ?? name, proc.Id);
         Services.Activity.Add(Services.ActivityKind.Stream, $"The monitor's own channel started ({w}x{h})", "Stream Monitor");
         _logger.LogInformation("Stream Monitor channel started ({W}x{H}, {Format}, {HeadStart}s head start, ffmpeg pid {Pid})", w, h, mp4 ? "MP4" : "MPEG-TS", headStart, proc.Id);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -163,7 +168,7 @@ public class ChannelStreamer
                     byte[] frame;
                     try
                     {
-                        frame = Draw(w, h).Pixels;
+                        frame = run.Draw(() => Draw(w, h).Pixels);
                     }
                     catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
                     {

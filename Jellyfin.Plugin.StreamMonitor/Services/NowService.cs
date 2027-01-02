@@ -60,14 +60,16 @@ public class NowService
     private readonly PlaybackTracker _tracker;
     private readonly MonitorViewers _viewers;
     private readonly ITranscodeManager _transcodes;
+    private readonly MonitorCpu _monitor;
     private readonly INetworkManager _network;
     private readonly RemotePlaces _places;
     private readonly ILogger<NowService> _logger;
     private readonly StoppingRows _stopping = new();
 
-    public NowService(ISessionManager sessions, StreamDescriber describer, PlaybackTracker tracker, MonitorViewers viewers, ITranscodeManager transcodes, INetworkManager network, RemotePlaces places, ILogger<NowService> logger)
+    public NowService(ISessionManager sessions, StreamDescriber describer, PlaybackTracker tracker, MonitorViewers viewers, ITranscodeManager transcodes, INetworkManager network, RemotePlaces places, MonitorCpu monitor, ILogger<NowService> logger)
     {
         _places = places;
+        _monitor = monitor;
         _transcodes = transcodes;
         _network = network;
         _viewers = viewers;
@@ -114,7 +116,7 @@ public class NowService
         }
 
         var cpu = CpuUse.Read();
-        StreamCpu.Fill(rows, cpu, id => PidOf(_transcodes.GetTranscodingJob(id)));
+        StreamCpu.Fill(rows, cpu, id => PidOf(_transcodes.GetTranscodingJob(id)), _monitor.Of);
         return new NowSnapshot
         {
             Now = now,

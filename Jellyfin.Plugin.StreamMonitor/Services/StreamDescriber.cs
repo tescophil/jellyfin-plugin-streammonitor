@@ -125,6 +125,7 @@ public class StreamDescriber
     {
         SetSource(r, _pictures.OfRecording(timerId));
         r.FeedName = _pictures.NameOfRecording(timerId);
+        r.RecordingPath = string.IsNullOrEmpty(timerId) ? null : _recordings.GetActiveRecordingPath(timerId);
     }
 
     /// <summary>Keeps what was known: the last report of a stream that stops comes when its file is gone.</summary>

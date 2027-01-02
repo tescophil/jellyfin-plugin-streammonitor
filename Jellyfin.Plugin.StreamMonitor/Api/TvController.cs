@@ -199,7 +199,7 @@ public class TvController : ControllerBase
         var viewer = _viewers.Started(address, isCast ? cast!.Name : null, isCast ? cast!.Host : null, isCast ? cast!.Port : null, ChannelStreamer.Size().H);
         try
         {
-            await _streamer.RunAsync(Response.Body, cts.Token, true).ConfigureAwait(false);
+            await _streamer.RunAsync(Response.Body, cts.Token, true, viewer).ConfigureAwait(false);
         }
         finally
         {
