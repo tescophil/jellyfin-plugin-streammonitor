@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Jellyfin.Plugin.Shared.Cpu;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.LiveTv;
 using MediaBrowser.Controller.Session;
@@ -18,6 +19,7 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
     private readonly ILiveTvManager _liveTv;
     private readonly StreamDescriber _describer;
     private readonly HistoryStore _history;
+    private readonly LostTranscodes _lost;
     private readonly ILogger<PlaybackTracker> _logger;
     private static readonly TimeSpan Settle = TimeSpan.FromSeconds(8);
 
@@ -26,12 +28,13 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
     private Timer? _sweep;
     private int _sweeping;
 
-    public PlaybackTracker(ISessionManager sessions, ILiveTvManager liveTv, StreamDescriber describer, HistoryStore history, ILogger<PlaybackTracker> logger)
+    public PlaybackTracker(ISessionManager sessions, ILiveTvManager liveTv, StreamDescriber describer, HistoryStore history, LostTranscodes lost, ILogger<PlaybackTracker> logger)
     {
         _sessions = sessions;
         _liveTv = liveTv;
         _describer = describer;
         _history = history;
+        _lost = lost;
         _logger = logger;
     }
 
@@ -288,6 +291,7 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
             var playing = _sessions.Sessions
                 .Where(s => s.FullNowPlayingItem != null)
                 .ToDictionary(s => StreamDescriber.Key(s.Id, s.FullNowPlayingItem.Id), s => s);
+            var ffmpegs = playing.Count == 0 ? [] : CpuUse.Read().Ffmpegs;
             foreach (var (key, open) in _open.ToList())
             {
                 if (playing.TryGetValue(key, out var s))
@@ -296,6 +300,7 @@ public sealed class PlaybackTracker : IHostedService, IDisposable
                     {
                         open.LastSeen = DateTime.UtcNow;
                         _describer.Update(open.Record, s);
+                        _lost.Correct(open.Record, s, ffmpegs);
                         Pause(open, s.PlayState?.IsPaused ?? false);
                         NoteHow(open);
                     }

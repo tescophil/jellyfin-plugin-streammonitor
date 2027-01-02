@@ -80,6 +80,9 @@ public class StreamRecord
     /// <summary>Jellyfin's id of this playback, by which it knows its transcode.</summary>
     internal string? PlaySessionId { get; set; }
 
+    /// <summary>Jellyfin's id of the playback its transcode is for, when that isn't the one the player reported (see LostTranscodes).</summary>
+    internal string? TranscodeId { get; set; }
+
     /// <summary>DirectPlay, DirectStream, Transcode, or null when not known (recordings).</summary>
     public string? Method { get; set; }
 
@@ -92,13 +95,45 @@ public class StreamRecord
     /// </summary>
     internal void SetMethod(string? method)
     {
-        if (method == null || (Method == "Transcode" && method == "DirectPlay" && PlaySessionId != null && _methodOf == PlaySessionId))
+        if (method == null || (Method == "Transcode" && method == "DirectPlay" && (PlaySessionId ?? TranscodeId) != null && _methodOf == PlaySessionId))
         {
             return;
         }
 
         Method = method;
         _methodOf = PlaySessionId;
+    }
+
+    /// <summary>Takes over what Jellyfin says about its transcode.</summary>
+    internal void Take(MediaBrowser.Model.Session.TranscodingInfo t)
+    {
+        VideoCodec = t.VideoCodec;
+        AudioCodec = t.AudioCodec;
+        VideoDirect = t.IsVideoDirect;
+        AudioDirect = t.IsAudioDirect;
+        Height = t.Height;
+        Bitrate = t.Bitrate;
+        var hw = t.HardwareAccelerationType?.ToString();
+        HwAccel = string.IsNullOrEmpty(hw) || hw.Equals("none", StringComparison.OrdinalIgnoreCase) ? null : hw;
+        Reasons = t.TranscodeReasons == 0 ? null : t.TranscodeReasons.ToString();
+    }
+
+    /// <summary>Takes over what the arguments of its ffmpeg say, while Jellyfin doesn't say more. What is copied is as in the file.</summary>
+    internal void TakeArguments(string? arguments)
+    {
+        VideoDirect = VideoCopiedBy(arguments);
+        if (VideoDirect != true)
+        {
+            VideoCodec = null;
+            Height = null;
+            Bitrate = null;
+        }
+
+        AudioDirect = arguments?.Contains("-codec:a:0 copy", StringComparison.Ordinal);
+        if (AudioDirect != true)
+        {
+            AudioCodec = null;
+        }
     }
 
     /// <summary>Whether Jellyfin's ffmpeg copies the picture, by its arguments. Null when they don't say, as for music.</summary>

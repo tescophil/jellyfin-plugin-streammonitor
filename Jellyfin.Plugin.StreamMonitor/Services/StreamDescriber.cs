@@ -87,15 +87,7 @@ public class StreamDescriber
         var t = session.TranscodingInfo;
         if (t != null)
         {
-            r.VideoCodec = t.VideoCodec;
-            r.AudioCodec = t.AudioCodec;
-            r.VideoDirect = t.IsVideoDirect;
-            r.AudioDirect = t.IsAudioDirect;
-            r.Height = t.Height;
-            r.Bitrate = t.Bitrate;
-            var hw = t.HardwareAccelerationType?.ToString();
-            r.HwAccel = string.IsNullOrEmpty(hw) || hw.Equals("none", StringComparison.OrdinalIgnoreCase) ? null : hw;
-            r.Reasons = t.TranscodeReasons == 0 ? null : t.TranscodeReasons.ToString();
+            r.Take(t);
         }
         else if (session.FullNowPlayingItem is { } playing && r.VideoCodec == null && r.AudioCodec == null)
         {

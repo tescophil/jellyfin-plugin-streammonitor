@@ -18,7 +18,7 @@ public static class StreamCpu
         }
 
         var playing = rows.Where(r => !r.Stopping).ToList();
-        var transcodes = playing.Where(r => r.PlaySessionId != null).Select(r => transcode(r.PlaySessionId!)).OfType<int>().ToHashSet();
+        var transcodes = playing.Select(r => r.TranscodeId ?? r.PlaySessionId).OfType<string>().Select(transcode).OfType<int>().ToHashSet();
         var claimed = new HashSet<int>(transcodes);
         double? Sum(Func<FfmpegUse, bool> which)
         {
@@ -33,7 +33,7 @@ public static class StreamCpu
             r.DrawingCpu = own?.Drawing;
             r.FeedCpu = own != null ? Sum(f => own.Pids.Contains(f.Pid))
                 : r.FeedName == null ? null : Sum(f => f.CommandLine.Contains(r.FeedName, StringComparison.Ordinal));
-            r.PlaybackCpu = r.PlaySessionId is { } id && transcode(id) is { } pid
+            r.PlaybackCpu = (r.TranscodeId ?? r.PlaySessionId) is { } id && transcode(id) is { } pid
                 ? reading.Of(pid)
                 : r.Method == "Transcode" && r.LiveId != null && playing.Count(o => o.LiveId == r.LiveId && o.Method == "Transcode") == 1
 
