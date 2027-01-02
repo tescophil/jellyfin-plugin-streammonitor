@@ -19,6 +19,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<PlaybackStopper>();
         serviceCollection.AddHostedService<LiveBufferTrimmer>();
         serviceCollection.AddSingleton<RemotePlaces>();
+        serviceCollection.AddSingleton<MonitorCpu>();
         serviceCollection.AddSingleton<NowService>();
         serviceCollection.AddSingleton<ChannelStreamer>();
         serviceCollection.AddSingleton<Cast.CastDiscovery>();

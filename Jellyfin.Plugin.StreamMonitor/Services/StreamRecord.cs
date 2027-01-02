@@ -53,7 +53,7 @@ public class StreamRecord
     /// <summary>Where the viewer is: on the home network or somewhere else. Only in Streaming now.</summary>
     public string? Location { get; set; }
 
-    /// <summary>The CPU use of the ffmpegs for this stream, as a percent of the whole machine; null when there are none. Only in Streaming now.</summary>
+    /// <summary>The CPU use of this stream, as a percent of the whole machine: its ffmpegs, and for the monitor itself the drawing. Null when not known. Only in Streaming now.</summary>
     public double? Cpu { get; set; }
 
     /// <summary>The part of <see cref="Cpu"/> that fetches the channel, which everybody on the channel shares.</summary>
@@ -61,6 +61,15 @@ public class StreamRecord
 
     /// <summary>The part of <see cref="Cpu"/> that repackages or re-encodes it for this player.</summary>
     public double? PlaybackCpu { get; set; }
+
+    /// <summary>The part of <see cref="Cpu"/> that draws the pictures; only for the monitor itself.</summary>
+    public double? DrawingCpu { get; set; }
+
+    /// <summary>No ffmpeg works for this stream: Jellyfin only passes the data on, which takes next to no CPU but can't be measured apart.</summary>
+    public bool NoFfmpeg { get; set; }
+
+    /// <summary>The file a recording is being saved in.</summary>
+    internal string? RecordingPath { get; set; }
 
     /// <summary>The name a TV plugin gave the channel's stream, which is on its ffmpeg's command line too.</summary>
     internal string? FeedName { get; set; }

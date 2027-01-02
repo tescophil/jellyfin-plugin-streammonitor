@@ -214,7 +214,7 @@
                             <div id="castMenu" class="sm-castmenu" role="menu" hidden></div>
                         </span></h3>
                     <div class="sm-tablescroll"><table id="nowTable" class="sm-plain">
-                        <thead><tr><th></th><th>Title</th><th>Type</th><th>Status</th><th>Duration</th><th>Progress</th><th title="The picture at its source, whatever the player gets">Source</th><th>User</th><th>Device</th><th title="Whether the viewer is on your home network, and their address">Location</th><th title="The ffmpegs for this stream, as a percent of the whole machine">CPU</th><th>Playback</th><th></th></tr></thead>
+                        <thead><tr><th></th><th>Title</th><th>Type</th><th>Status</th><th>Duration</th><th>Progress</th><th title="The picture at its source, whatever the player gets">Source</th><th>User</th><th>Device</th><th title="Whether the viewer is on your home network, and their address">Location</th><th title="What this stream uses, as a percent of the whole machine. ~0% means no ffmpeg is working for it: Jellyfin only passes the data on, which is too little to measure apart.">CPU</th><th>Playback</th><th></th></tr></thead>
                         <tbody id="nowRows"></tbody>
                     </table></div>
                     <div id="nowNone" class="sm-empty" style="display:none">Nothing is streaming right now.</div>
@@ -494,6 +494,12 @@
             }
             function rate(bps) { return bps ? (bps >= 1e6 ? (bps / 1e6).toFixed(1) + ' Mbps' : Math.round(bps / 1e3) + ' kbps') : ''; }
             function pct(v) { return v == null ? '?' : (v < 10 ? v.toFixed(1) : Math.round(v)) + '%'; }
+            function cpuParts(s) {
+                var own = s.DrawingCpu != null;
+                var parts = [['drawing', s.DrawingCpu], [own ? 'video' : 'feed', s.FeedCpu], [s.Kind === 'Recording' ? 'saving' : 'playback', s.PlaybackCpu]]
+                    .filter(function (p) { return p[1] != null; });
+                return parts.length < 2 ? null : parts.map(function (p) { return p[0] + '\u00a0' + pct(p[1]); }).join(' · ');
+            }
             function ticksSec(t) { return t == null ? null : t / 1e7; }
             function serverNow() { return Date.now() + clockOffset; }
             function link(r) {
@@ -779,7 +785,7 @@
                     cell(tr, s.User);
                     cell(tr, s.Device || '-', s.Client || null);
                     cell(tr, s.Kind === 'Recording' ? 'This server' : (s.Location || '-'), s.Address || null, 'sm-nowrap');
-                    cell(tr, r.Cpu && !r.Cpu.Ready ? '…' : s.Cpu == null ? '-' : pct(s.Cpu), s.FeedCpu != null && s.PlaybackCpu != null ? 'feed ' + pct(s.FeedCpu) + ' · playback ' + pct(s.PlaybackCpu) : null);
+                    cell(tr, r.Cpu && !r.Cpu.Ready ? '…' : s.Cpu != null ? pct(s.Cpu) : s.NoFfmpeg ? '~0%' : '-', s.NoFfmpeg ? 'no ffmpeg' : cpuParts(s));
                     var pb = playback(s);
                     cell(tr, pb[0], pb[1]);
                     actionsCell(tr, s);

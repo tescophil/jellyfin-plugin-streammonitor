@@ -198,7 +198,7 @@ public static class DashboardRenderer
             }
 
             var note = r.Stopping ? "Stopping" : r.Stale ? "Not responding" : r.Paused ? "Paused" : "since " + r.Start.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture);
-            note += r.Cpu is { } use ? " · CPU " + Pct(use) : string.Empty;
+            note += r.Cpu is { } use ? " · CPU " + Pct(use) : r.NoFfmpeg ? " · CPU ~0%" : string.Empty;
             c.Text(note, X(cProg), X(mid + (frac == null ? 17 : 19)), X(11), r.Stopping || r.Stale || r.Paused ? Amber : Dim);
 
             ry += RowH;
